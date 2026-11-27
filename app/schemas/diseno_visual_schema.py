@@ -12,6 +12,10 @@ class DisenoVisualConfigBase(BaseModel):
     radio_borde_base: Optional[int] = 8
     grid_columnas: Optional[int] = 12
     grid_gutter: Optional[int] = 16
+    escala_base: Optional[int] = 16
+    escala_ratio: Optional[float] = 1.25
+    baseline_grid_step: Optional[int] = 4
+    arquetipo: Optional[str] = "saas"
 
 class DisenoVisualConfigCreate(DisenoVisualConfigBase):
     proyecto_id: int

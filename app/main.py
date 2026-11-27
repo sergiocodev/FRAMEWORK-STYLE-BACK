@@ -22,7 +22,25 @@ def ensure_typography_columns():
             conn.execute(text("ALTER TABLE diseno_visual_tipografias ADD COLUMN line_height_px INT NULL"))
 
 
+def ensure_config_columns():
+    """Agrega de forma idempotente las columnas de metadatos tipograficos en diseno_visual_config."""
+    inspector = inspect(engine)
+    if "diseno_visual_config" not in inspector.get_table_names():
+        return
+    existing_cols = {col["name"] for col in inspector.get_columns("diseno_visual_config")}
+    with engine.begin() as conn:
+        if "escala_base" not in existing_cols:
+            conn.execute(text("ALTER TABLE diseno_visual_config ADD COLUMN escala_base INT DEFAULT 16"))
+        if "escala_ratio" not in existing_cols:
+            conn.execute(text("ALTER TABLE diseno_visual_config ADD COLUMN escala_ratio FLOAT DEFAULT 1.25"))
+        if "baseline_grid_step" not in existing_cols:
+            conn.execute(text("ALTER TABLE diseno_visual_config ADD COLUMN baseline_grid_step INT DEFAULT 4"))
+        if "arquetipo" not in existing_cols:
+            conn.execute(text("ALTER TABLE diseno_visual_config ADD COLUMN arquetipo VARCHAR(50) DEFAULT 'saas'"))
+
+
 ensure_typography_columns()
+ensure_config_columns()
 
 app = FastAPI(title="API STYLE")
 

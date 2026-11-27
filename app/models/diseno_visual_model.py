@@ -17,6 +17,12 @@ class DisenoVisualConfig(Base):
     grid_columnas = Column(Integer, default=12)
     grid_gutter = Column(Integer, default=16)
 
+    # Metadatos del Sistema Tipográfico Inteligente
+    escala_base = Column(Integer, default=16)
+    escala_ratio = Column(Float, default=1.25)
+    baseline_grid_step = Column(Integer, default=4)
+    arquetipo = Column(String(50), default="saas")
+
     creado_en = Column(DateTime, server_default=text('CURRENT_TIMESTAMP'))
     actualizado_en = Column(DateTime, server_default=text('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'))
 
