@@ -19,3 +19,4 @@ gudhi
 pillow
 scikit-learn
 python-dotenv
+materialyoucolor

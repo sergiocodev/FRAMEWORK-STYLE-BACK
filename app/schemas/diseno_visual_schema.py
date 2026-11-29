@@ -130,3 +130,38 @@ class MSSBOAOptimizeResponse(BaseModel):
     execution_time_ms: float
     convergence_history: List[float]
 
+# Material Design 3 (Material You) Schemas
+class MaterialYouGenerateRequest(BaseModel):
+    base_hex: str = "#2563EB"
+    variant: Optional[str] = "TONAL_SPOT"  # TONAL_SPOT, VIBRANT, EXPRESSIVE, FIDELITY, CONTENT, NEUTRAL, MONOCHROME, FRUIT_SALAD, RAINBOW
+    mode: Optional[str] = "light"  # light, dark
+    contrast_level: Optional[float] = 0.0  # -1.0 to 1.0 (0.0 standard, 0.5 medium, 1.0 high)
+    image_base64: Optional[str] = None  # Optional base64 encoded image to extract dominant brand color
+
+class MaterialYouColorToken(BaseModel):
+    hex_code: str
+    nombre: str
+    token_name: str
+    uso: str
+    orden: int
+    group: Optional[str] = None
+
+class MaterialYouHCT(BaseModel):
+    hue: float
+    chroma: float
+    tone: float
+
+class MaterialYouTonalPalette(BaseModel):
+    tones: dict[int, str]
+
+class MaterialYouGenerateResponse(BaseModel):
+    source_hex: str
+    hct: MaterialYouHCT
+    variant: str
+    mode: str
+    contrast_level: float
+    colores: List[MaterialYouColorToken]
+    tokens: Optional[dict[str, str]] = None
+    tonal_palettes: Optional[dict[str, dict[int, str]]] = None
+
+

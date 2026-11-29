@@ -9,6 +9,7 @@ from app.core.database import get_db
 from app.schemas import diseno_visual_schema as schemas
 from app.services import diseno_visual_service as service
 from app.services.mssboa_optimizer import MSSBOAOptimizer
+from app.services.material_you_service import MaterialYouService
 
 router = APIRouter(
     prefix="/api/diseno-visual",
@@ -104,6 +105,17 @@ def optimize_palette_mssboa(req: schemas.MSSBOAOptimizeRequest):
         return optimizer.optimize()
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error en optimizador MSSBOA: {str(e)}")
+
+@router.post("/optimizador/material-you", response_model=schemas.MaterialYouGenerateResponse)
+def generate_palette_material_you(req: schemas.MaterialYouGenerateRequest):
+    """
+    Genera un sistema de tokens de diseño cromático y paletas tonales 
+    basadas en Material Design 3 (Material You / HCT).
+    """
+    try:
+        return MaterialYouService.generate_palette(req)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error en generador Material You: {str(e)}")
 
 # =========================================================================
 # PROXY PARA ICONOS OPEN SOURCE (Evita bloqueos de CORS y AdBlockers del navegador)

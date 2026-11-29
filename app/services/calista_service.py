@@ -42,15 +42,15 @@ _FAILED_MODELS = set()
 # Metadatos conocidos de modelos para UI enriquecida
 _MODEL_CATALOG_METADATA = {
     "calista_efficientnet_b0.keras": {
-        "nombre": "CNN Calista + EfficientNet-B0 (Multi-Escala & Atención)",
-        "arquitectura": "EfficientNet-B0 + Spatial Attention + Multi-Scale Fusion",
-        "descripcion": "Transfer Learning con arquitectura EfficientNet-B0 y atención espacial. Entrenado en dataset de interfaces (PLCC: 0.785, MAE: 0.527).",
+        "nombre": "MSA-EfficientNetB0",
+        "arquitectura": "Multi-Scale Fusion + Spatial Attention + EfficientNet-B0",
+        "descripcion": "Transfer Learning con arquitectura EfficientNet-B0 y atención espacial",
         "es_recomendado": True,
         "parametros": 4525701
     },
     "calista_mobilenet_v3.keras": {
-        "nombre": "CNN Calista + MobileNetV3-Lightweight",
-        "arquitectura": "MobileNetV3-Small + GlobalAvgPool + Linear",
+        "nombre": "GL-MobileNetV3",
+        "arquitectura": "GlobalAvgPool + Linear + MobileNetV3-Small",
         "descripcion": "Transfer Learning con arquitectura MobileNetV3-Small (Delitzas et al., 2023). Ultrarrápido y ligero.",
         "es_recomendado": True,
         "parametros": 977361
