@@ -1035,12 +1035,8 @@ async def auditar_estetica_con_ia(db: Session, proyecto_id: int) -> dict:
     evaluar principios Gestalt y estimar métricas psicométricas VisAWI.
     """
     import os
-    import json
-    import PIL.Image
-    # pyrefly: ignore [missing-import]
-    import google.generativeai as genai
     from starlette.concurrency import run_in_threadpool
-    from app.core.config import settings
+    from app.services.ai_client import generate_gemini_json, has_configured_api_keys
     from app.models.diseno_conceptual_model import NodoPantalla
     from app.models.diseno_detallado_model import DisenoDetalladoArchivo
 
@@ -1057,53 +1053,40 @@ async def auditar_estetica_con_ia(db: Session, proyecto_id: int) -> dict:
         if d.archivo and os.path.exists(d.archivo.ruta_almacenamiento):
             imagenes_paths.append((d.nodo.nombre, d.archivo.ruta_almacenamiento))
             
-    api_key = settings.GEMINI_API_KEY
-    if api_key and imagenes_paths:
+    if has_configured_api_keys() and imagenes_paths:
         try:
-            genai.configure(api_key=api_key)
-            model = genai.GenerativeModel(settings.GEMINI_MODEL)
-            
-            prompt = """Eres un evaluador y auditor experto en Estética de Interfaces UI/UX, Psicología de la Gestalt y psicometría de VisAWI.
-Analiza la imagen o pantalla del prototipo de alta fidelidad adjunta.
+            nombre_p, ruta_p = imagenes_paths[0]
+            prompt = f"""Eres un evaluador y auditor experto en Estética de Interfaces UI/UX, Psicología de la Gestalt y psicometría de VisAWI.
+Analiza la imagen o pantalla del prototipo de alta fidelidad adjunta (Pantalla: {nombre_p}).
 Evalúa con rigor profesional y devuelve un JSON EXACTO con esta estructura:
-{
+{{
   "gestalt": [
-    {"id": "c1", "titulo": "Proximidad", "descripcion": "Los elementos relacionados se agrupan visualmente.", "cumple": true, "estado": "cumple", "observacion": "Texto breve técnico"},
-    {"id": "c2", "titulo": "Similitud", "descripcion": "Los elementos similares se perciben como un grupo.", "cumple": true, "estado": "cumple", "observacion": "Texto breve técnico"},
-    {"id": "c3", "titulo": "Continuidad", "descripcion": "El ojo sigue un flujo visual natural.", "cumple": true, "estado": "parcial", "observacion": "Texto breve técnico"},
-    {"id": "c4", "titulo": "Cierre", "descripcion": "La información se percibe como una forma completa.", "cumple": true, "estado": "no_cumple", "observacion": "Texto breve técnico"},
-    {"id": "c5", "titulo": "Figura - Fondo", "descripcion": "Se distingue claramente el contenido del fondo.", "cumple": true, "estado": "cumple", "observacion": "Texto breve técnico"}
+    {{"id": "c1", "titulo": "Proximidad", "descripcion": "Los elementos relacionados se agrupan visualmente.", "cumple": true, "estado": "cumple", "observacion": "Texto breve técnico"}},
+    {{"id": "c2", "titulo": "Similitud", "descripcion": "Los elementos similares se perciben como un grupo.", "cumple": true, "estado": "cumple", "observacion": "Texto breve técnico"}},
+    {{"id": "c3", "titulo": "Continuidad", "descripcion": "El ojo sigue un flujo visual natural.", "cumple": true, "estado": "parcial", "observacion": "Texto breve técnico"}},
+    {{"id": "c4", "titulo": "Cierre", "descripcion": "La información se percibe como una forma completa.", "cumple": true, "estado": "no_cumple", "observacion": "Texto breve técnico"}},
+    {{"id": "c5", "titulo": "Figura - Fondo", "descripcion": "Se distingue claramente el contenido del fondo.", "cumple": true, "estado": "cumple", "observacion": "Texto breve técnico"}}
   ],
   "visawi": [
-    {"dimension": "Claridad", "puntaje": 4.5},
-    {"dimension": "Simetría", "puntaje": 4.2},
-    {"dimension": "Jerarquía", "puntaje": 4.4},
-    {"dimension": "Consistencia", "puntaje": 4.6},
-    {"dimension": "Estética general", "puntaje": 4.3}
+    {{"dimension": "Claridad", "puntaje": 4.5}},
+    {{"dimension": "Simetría", "puntaje": 4.2}},
+    {{"dimension": "Jerarquía", "puntaje": 4.4}},
+    {{"dimension": "Consistencia", "puntaje": 4.6}},
+    {{"dimension": "Estética general", "puntaje": 4.3}}
   ],
   "hallazgos_detectados": [
-    {"problema": "Descripción técnica del problema detectado", "severidad": "mayor|menor|critico"}
+    {{"problema": "Descripción técnica del problema detectado", "severidad": "mayor|menor|critico"}}
   ],
   "dictamen_ia": "Breve párrafo con la conclusión ejecutiva de calidad estética."
-}
+}}
 No devuelvas explicaciones fuera del bloque JSON."""
 
-            def _analizar():
-                # Tomamos la primera o principal pantalla
-                nombre_p, ruta_p = imagenes_paths[0]
-                img = PIL.Image.open(ruta_p)
-                return model.generate_content([prompt, f"Pantalla: {nombre_p}", img])
-
-            resp = await run_in_threadpool(_analizar)
-            raw = resp.text.strip()
-            if raw.startswith("```json"):
-                raw = raw[7:]
-            if raw.startswith("```"):
-                raw = raw[3:]
-            if raw.endswith("```"):
-                raw = raw[:-3]
-                
-            data = json.loads(raw.strip())
+            data = await run_in_threadpool(
+                generate_gemini_json,
+                prompt,
+                [ruta_p],
+                0.2,
+            )
             
             # Aplicar resultados a la evaluación
             if "gestalt" in data and isinstance(data["gestalt"], list):

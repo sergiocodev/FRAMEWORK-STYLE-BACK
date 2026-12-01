@@ -1,9 +1,6 @@
-import google.generativeai as genai
-import PIL.Image
 import json
 from starlette.concurrency import run_in_threadpool
-from app.core.config import settings
-import asyncio
+from app.services.ai_client import generate_gemini_json, has_configured_api_keys
 from sqlalchemy.orm import Session
 from fastapi import UploadFile, HTTPException
 from app.models.diseno_detallado_model import DisenoDetalladoArchivo, DisenoDetalladoAlerta, DisenoDetalladoChecklistItem, EstadoDiseno, TipoAlerta
@@ -101,19 +98,8 @@ async def simulate_ai_analysis(db: Session, diseno_id: int, proyecto_id: int, fi
         preguntas.append("Iconografía con estilo y trazo uniforme")
         preguntas.append("Espaciado consistente en múltiplos de 8px")
 
-    api_key = settings.GEMINI_API_KEY
-    if api_key:
+    if has_configured_api_keys():
         try:
-            genai.configure(api_key=api_key)
-            model_name = settings.GEMINI_MODEL or "gemini-3.1-flash-lite"
-            if "/" in model_name:
-                model_name = model_name.split("/")[-1]
-                
-            model = genai.GenerativeModel(
-                model_name=model_name,
-                generation_config={"temperature": 0.2, "response_mime_type": "application/json"}
-            )
-            
             prompt = f'''Eres un auditor senior de diseño UI/UX y Design Systems.
 Tu misión es verificar si el prototipo visual de la imagen cumple rigurosamente con la Guía de Estilos y Tokens de Diseño acordados en la Fase 3 del framework STYLE.
 
@@ -143,21 +129,12 @@ INSTRUCCIONES CLAVE DE EVALUACIÓN:
   }}
 }}'''
 
-            def _call_gemini():
-                img = PIL.Image.open(file_path)
-                return model.generate_content([prompt, img])
-                
-            response = await run_in_threadpool(_call_gemini)
-            
-            text = response.text.strip()
-            if text.startswith("```json"):
-                text = text[7:]
-            if text.startswith("```"):
-                text = text[3:]
-            if text.endswith("```"):
-                text = text[:-3]
-                
-            data = json.loads(text.strip())
+            data = await run_in_threadpool(
+                generate_gemini_json,
+                prompt,
+                [file_path],
+                0.2,
+            )
             
             for al in data.get("alertas", []):
                 alerta = DisenoDetalladoAlerta(

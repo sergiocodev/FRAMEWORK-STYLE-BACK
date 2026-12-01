@@ -271,17 +271,14 @@ def get_project_checklist(db: Session, proyecto_id: int):
             context += ", ".join(needs) if needs else "Sin necesidades"
             context += "\n"
 
-        api_key = settings.GEMINI_API_KEY
+        from app.services.ai_client import generate_gemini_json, has_configured_api_keys
+
         checklist_list = []
-        
-        if not api_key or api_key == "TU_API_KEY_AQUI":
-            checklist_list = ["Error: Falta configurar GEMINI_API_KEY en .env para usar la IA."]
+
+        if not has_configured_api_keys():
+            checklist_list = ["Error: Falta configurar GEMINI_API_KEY o GEMINI_API_KEYS en .env para usar la IA."]
         else:
             try:
-                import google.generativeai as genai
-                genai.configure(api_key=api_key)
-                model = genai.GenerativeModel(settings.GEMINI_MODEL)
-                
                 prompt = f'''Eres un arquitecto de información y evaluador UX enfocado EXCLUSIVAMENTE en WIREFRAMES Y BOCETOS DE BAJA FIDELIDAD (escala de grises, estructura conceptual). Tu tarea es generar un checklist de validación estructural basado estrictamente en la investigación de Fase 1.
 
 REGLAS CRÍTICAS Y OBLIGATORIAS:
@@ -294,15 +291,8 @@ Devuelve ESTRICTAMENTE un array JSON de strings (ejemplo: ["¿Pregunta 1?", "¿P
 
 Contexto de Investigación de Fase 1:
 {context}'''
-                
-                response = model.generate_content(prompt)
-                text = response.text
-                if '```json' in text:
-                    text = text.split('```json')[1].split('```')[0]
-                elif '```' in text:
-                    text = text.split('```')[1].split('```')[0]
-                    
-                checklist_list = json.loads(text.strip())
+
+                checklist_list = generate_gemini_json(prompt=prompt, temperature=0.2)
             except Exception as e:
                 print("Error llamando a Gemini:", e)
                 # Fallback estructural de baja fidelidad (sin colores ni estilos decorativos)
