@@ -110,10 +110,11 @@ LISTA DE COMPROBACIÓN A EVALUAR:
 {json.dumps(preguntas, indent=2)}
 
 INSTRUCCIONES CLAVE DE EVALUACIÓN:
-1. Revisa la imagen adjunta. Para cada una de las preguntas de la lista, determina si el prototipo cumple satisfactoriamente ("aprobado") o si no cumple / no se observa ("rechazado").
-2. Si la imagen es un boceto en blanco y negro (wireframe en escala de grises) y no tiene estilos de alta fidelidad, rechaza los colores correspondientes y genera una alerta clara indicándolo.
-3. Genera entre 1 y 3 alertas específicas con elementos tangibles de la interfaz donde se detecte desalineación, bajo contraste o inconsistencia con la guía visual.
-4. Devuelve ÚNICAMENTE un objeto JSON válido con la siguiente estructura:
+1. La imagen adjunta ES el archivo de prototipo ya cargado por el usuario en el sistema. NUNCA generes alertas diciendo que falta cargar un archivo, que el lienzo está vacío, que no hay prototipo subido o que el cumplimiento es "0 de 0". Evalúa estrictamente los elementos gráficos visibles dentro de la imagen (colores, contrastes, tipografía, espaciado, botones, tarjetas, encabezados) comparándolos contra la guía de estilos de la Fase 3.
+2. Para cada una de las preguntas de la lista, determina si el diseño de la imagen cumple satisfactoriamente ("aprobado") o si no cumple / no se observa ("rechazado").
+3. Si la imagen es un boceto en blanco y negro (wireframe en escala de grises) y no tiene estilos de alta fidelidad, rechaza los colores correspondientes y genera una alerta clara sobre la falta de aplicación de la paleta de color en los componentes visibles.
+4. Identifica TODAS las discrepancias visuales reales entre los componentes de la interfaz y la guía visual (sin limitarte a 2 o 3 alertas si existen más inconsistencias concretas). Si el diseño cumple correctamente con todos los criterios de la guía visual, devuelve una lista vacía [].
+5. Devuelve ÚNICAMENTE un objeto JSON válido con la siguiente estructura:
 {{
   "alertas": [
     {{
@@ -136,12 +137,24 @@ INSTRUCCIONES CLAVE DE EVALUACIÓN:
                 0.2,
             )
             
+            invalid_alert_phrases = (
+                "lienzo central se encuentra vacío",
+                "lienzo central está vacío",
+                "no se ha cargado ningún archivo",
+                "falta cargar un prototipo",
+                "0 de 0",
+                "espera de un prototipo",
+            )
             for al in data.get("alertas", []):
+                msg_text = (al.get("mensaje", "") or "").strip()
+                msg_lower = msg_text.lower()
+                if not msg_text or any(p in msg_lower for p in invalid_alert_phrases):
+                    continue
                 alerta = DisenoDetalladoAlerta(
                     diseno_archivo_id=diseno_id,
                     tipo=al.get("tipo", "info"),
                     elemento=al.get("elemento", "Elemento UI"),
-                    mensaje=al.get("mensaje", ""),
+                    mensaje=msg_text,
                     detectado=al.get("detectado", ""),
                     esperado=al.get("esperado", "")
                 )

@@ -31,7 +31,17 @@ def get_diseno_detallado(proyecto_id: int, nodo_id: int, db: Session = Depends(g
     checklists_db = db.query(DisenoDetalladoChecklistItem).filter(DisenoDetalladoChecklistItem.diseno_archivo_id == diseno.id).all()
     checklists = [{"id": c.id, "pregunta": c.pregunta, "estado": c.estado} for c in checklists_db]
     
-    alertas = [{"id": a.id, "tipo": a.tipo, "elemento": a.elemento, "mensaje": a.mensaje} for a in diseno.alertas]
+    alertas = [
+        {
+            "id": a.id,
+            "tipo": a.tipo,
+            "elemento": a.elemento,
+            "mensaje": a.mensaje,
+            "detectado": a.detectado,
+            "esperado": a.esperado,
+        }
+        for a in diseno.alertas
+    ]
     
     return {
         "id": diseno.id,
