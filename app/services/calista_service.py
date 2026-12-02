@@ -45,28 +45,28 @@ _MODEL_CATALOG_METADATA = {
         "nombre": "MSA-EfficientNetB0",
         "arquitectura": "Multi-Scale Fusion + Spatial Attention + EfficientNet-B0",
         "descripcion": "Transfer Learning con arquitectura EfficientNet-B0 y atención espacial",
-        "es_recomendado": True,
+        "es_recomendado": False,
         "parametros": 4525701
     },
     "calista_mobilenet_v3.keras": {
         "nombre": "GL-MobileNetV3",
         "arquitectura": "GlobalAvgPool + Linear + MobileNetV3-Small",
         "descripcion": "Transfer Learning con arquitectura MobileNetV3-Small (Delitzas et al., 2023). Ultrarrápido y ligero.",
-        "es_recomendado": True,
+        "es_recomendado": False,
         "parametros": 977361
     },
     "calista_comparison_based.h5": {
-        "nombre": "Calista Comparison-Based - Original",
+        "nombre": "Calista Comparison-Based",
         "arquitectura": "CaffeNet / AlexNet (Delitzas et al., 2023)",
         "descripcion": "Modelo original de Delitzas et al. (2023) entrenado mediante comparaciones binarias por pares.",
-        "es_recomendado": False,
+        "es_recomendado": True,
         "parametros": 12035457
     },
     "estetic_559.h5": {
-        "nombre": "CNN Calista - Benjamin",
+        "nombre": "CNN Calista",
         "arquitectura": "Sequential Conv2D (6 -> 5 -> 4 -> 3 filtros) + ReLU",
         "descripcion": "Modelo original de estudio de Benjamin (2025).",
-        "es_recomendado": False,
+        "es_recomendado": True,
         "parametros": 2719
     }
 }
