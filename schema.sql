@@ -155,10 +155,10 @@ DROP TABLE IF EXISTS `nodos_pantalla`;
 CREATE TABLE `nodos_pantalla` (
   `id` BIGINT AUTO_INCREMENT NOT NULL,
   `proyecto_id` BIGINT NOT NULL,
-  `nombre` VARCHAR(120) NOT NULL,
+  `nombre` VARCHAR(255) NOT NULL,
   `tipo` ENUM('modulo', 'pantalla', 'componente', 'texto') NOT NULL DEFAULT 'pantalla',
   `icono` VARCHAR(60) NULL,
-  `descripcion` VARCHAR(255) NULL,
+  `descripcion` TEXT NULL,
   `pos_x` INT DEFAULT 0,
   `pos_y` INT DEFAULT 0,
   `prioridad` VARCHAR(20) NULL,

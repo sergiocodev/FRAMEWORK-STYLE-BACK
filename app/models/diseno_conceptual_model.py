@@ -1,4 +1,4 @@
-﻿from sqlalchemy import Column, Integer, String, DateTime, text, BigInteger, Enum, ForeignKey, Boolean
+from sqlalchemy import Column, Integer, String, Text, DateTime, text, BigInteger, Enum, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 import enum
@@ -42,10 +42,10 @@ class NodoPantalla(Base):
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     proyecto_id = Column(BigInteger, ForeignKey("proyectos.id", ondelete="CASCADE"), nullable=False)
-    nombre = Column(String(120), nullable=False)
+    nombre = Column(String(255), nullable=False)
     tipo = Column(Enum(TipoNodo), nullable=False, default=TipoNodo.pantalla)
     icono = Column(String(60), nullable=True)
-    descripcion = Column(String(255), nullable=True)
+    descripcion = Column(Text, nullable=True)
     pos_x = Column(Integer, default=0)
     pos_y = Column(Integer, default=0)
     prioridad = Column(String(20), nullable=True)

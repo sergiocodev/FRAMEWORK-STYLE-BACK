@@ -39,8 +39,25 @@ def ensure_config_columns():
             conn.execute(text("ALTER TABLE diseno_visual_config ADD COLUMN arquetipo VARCHAR(50) DEFAULT 'saas'"))
 
 
+def ensure_nodos_pantalla_columns():
+    """Amplia de forma idempotente nombre y descripcion en nodos_pantalla para aceptar textos extensos."""
+    inspector = inspect(engine)
+    if "nodos_pantalla" not in inspector.get_table_names():
+        return
+    cols = {col["name"]: col for col in inspector.get_columns("nodos_pantalla")}
+    with engine.begin() as conn:
+        desc_col = cols.get("descripcion")
+        if desc_col and getattr(desc_col.get("type"), "length", None) is not None:
+            conn.execute(text("ALTER TABLE nodos_pantalla MODIFY COLUMN descripcion TEXT NULL"))
+        nom_col = cols.get("nombre")
+        nom_len = getattr(nom_col.get("type"), "length", None) if nom_col else None
+        if nom_len is not None and nom_len < 255:
+            conn.execute(text("ALTER TABLE nodos_pantalla MODIFY COLUMN nombre VARCHAR(255) NOT NULL"))
+
+
 ensure_typography_columns()
 ensure_config_columns()
+ensure_nodos_pantalla_columns()
 
 app = FastAPI(title="API STYLE")
 
