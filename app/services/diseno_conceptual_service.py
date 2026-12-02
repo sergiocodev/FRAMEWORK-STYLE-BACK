@@ -163,6 +163,15 @@ def create_wireframe(db: Session, proyecto_id: int, file: UploadFile, nodo_id: O
     db.commit()
     db.refresh(nuevo_archivo)
 
+    if nodo_id is not None:
+        existing_wfs = db.query(Wireframe).filter(
+            Wireframe.proyecto_id == proyecto_id,
+            Wireframe.nodo_id == nodo_id
+        ).all()
+        for old_wf in existing_wfs:
+            db.delete(old_wf)
+        db.commit()
+
     new_wireframe = Wireframe(
         proyecto_id=proyecto_id,
         archivo_id=nuevo_archivo.id,
@@ -175,13 +184,13 @@ def create_wireframe(db: Session, proyecto_id: int, file: UploadFile, nodo_id: O
     
     db.refresh(new_wireframe)
     
-    # Generate default checklist items for wireframe
+    # Generate default checklist items for wireframe (plain language for grayscale box sketches)
     default_items = [
-            "¿Los elementos principales se reflejan de forma simétrica respecto al eje vertical, horizontal o radial?",
-            "¿Los bloques similares conservan relaciones de tamaño consistentes entre sí?",
-            "¿Los elementos de la pantalla se ven distribuidos de manera equilibrada, sin que una zona se vea demasiado cargada o vacía en comparación con las demás?",
-            "¿La pantalla contiene solo los elementos necesarios y estos se ven ordenados y ubicados de forma consistente?"
-        ]
+        "¿Los recuadros y bloques principales se ven alineados y ordenados?",
+        "¿Las cajas que cumplen funciones parecidas mantienen tamaños parecidos?",
+        "¿Los espacios están bien repartidos sin zonas muy amontonadas ni vacías?",
+        "¿La pantalla incluye solo las cajas necesarias para entender qué va en cada lugar?"
+    ]
     
     for pregunta in default_items:
         chk = WireframeChecklistItem(
@@ -262,6 +271,7 @@ def get_project_checklist(db: Session, proyecto_id: int):
             context += f"- Objetivo: {informe.objetivo or 'N/A'}\n"
             context += f"- Producto: {informe.producto or 'N/A'}\n"
             context += f"- Expectativas: {informe.expectativas or 'N/A'}\n"
+            context += f"- Situación actual / requerimientos: {informe.analisis_actual or 'N/A'}\n"
             context += f"- Restricciones: {informe.restricciones or 'N/A'}\n"
         
         context += "\nArquetipos de Usuario:\n"
@@ -279,35 +289,48 @@ def get_project_checklist(db: Session, proyecto_id: int):
             checklist_list = ["Error: Falta configurar GEMINI_API_KEY o GEMINI_API_KEYS en .env para usar la IA."]
         else:
             try:
-                prompt = f'''Eres un arquitecto de información y evaluador UX enfocado EXCLUSIVAMENTE en WIREFRAMES Y BOCETOS DE BAJA FIDELIDAD (escala de grises, estructura conceptual). Tu tarea es generar un checklist de validación estructural basado estrictamente en la investigación de Fase 1.
+                prompt = f'''Ayuda a una persona SIN conocimientos técnicos de diseño a revisar su primer boceto en papel o cajas grises usando la información de la Fase 1.
 
-REGLAS CRÍTICAS Y OBLIGATORIAS:
-1. ENFOQUE EXCLUSIVO EN BAJA FIDELIDAD: El checklist debe evaluar ÚNICAMENTE la distribución de bloques de contenido, estructura de navegación y presencia de componentes funcionales básicos (cajas de formulario, botones de acción primarios, listados de datos, modales de confirmación o zonas de búsqueda).
-2. PROHIBIDO TOTALMENTE mencionar colores, paletas cromáticas, tipografías específicas, sombras, estilos decorativos o estética visual (eso pertenece estrictamente a la Fase 3: Diseño Visual).
-3. Cada ítem debe ser una pregunta verificable sobre la estructura de los wireframes para satisfacer las necesidades de los usuarios (ej: "¿Los wireframes contemplan la distribución espacial para la búsqueda y filtros?", "¿El flujo de baja fidelidad incluye el boceto del formulario de acceso y registro?", "¿La pantalla principal distribuye equilibradamente los bloques de contenido prioritario?").
-4. Genera entre 4 y 5 condiciones concisas, claras y accionables.
+CONTEXTO IMPORTANTE:
+- En esta etapa el usuario SOLO dibuja bocetos simples con cajas y recuadros grises para indicar dónde irá cada cosa. NO hay colores, NO hay tipografías reales, NO hay imágenes reales ni textos definitivos.
+- El usuario NO sabe diseño UX/UI, así que debes hablarle en español cotidiano, muy claro y directo.
+
+REGLAS OBLIGATORIAS:
+1. LENGUAJE SIMPLE (CERO TECNICISMOS): Prohibido usar palabras como "wireframe", "baja fidelidad", "distribución espacial", "jerarquía visual", "arquitectura", "flujo de navegación", "CTA", "componentes funcionales" o medidas como "1440x900 px".
+2. PREGUNTAS CORTAS: Máximo 15 palabras por pregunta, en forma de pregunta sencilla que se pueda responder con Sí o No.
+3. ENFOQUE EN ESPACIOS Y CAJAS GRISES: Pregunta únicamente si el boceto dejó un espacio o recuadro reservado para cada parte importante pedida en la Fase 1.
+   Ejemplos del tono exacto esperado:
+   - "¿Tiene un espacio arriba para el buscador y el perfil?"
+   - "¿Se dejó una barra al costado para las opciones del menú?"
+   - "¿Hay recuadros reservados para mostrar las tarjetas de resumen?"
+   - "¿Existe un bloque grande para mostrar la lista principal?"
+   - "¿Se reservó espacio para el botón principal de acción?"
+4. Genera entre 4 y 6 preguntas concretas adaptadas directamente al contexto del proyecto.
 
 Devuelve ESTRICTAMENTE un array JSON de strings (ejemplo: ["¿Pregunta 1?", "¿Pregunta 2?"]).
 
-Contexto de Investigación de Fase 1:
+Información del proyecto (Fase 1):
 {context}'''
 
                 checklist_list = generate_gemini_json(prompt=prompt, temperature=0.2)
             except Exception as e:
                 print("Error llamando a Gemini:", e)
-                # Fallback estructural de baja fidelidad (sin colores ni estilos decorativos)
+                # Fallback simple adaptado a bocetos con cajas grises
                 checklist_list = [
-                    "¿Los wireframes de baja fidelidad contemplan la distribución de los bloques clave requeridos en la Fase 1?",
-                    "¿La disposición de los componentes esenciales (campos de texto, listas y botones de acción) es clara en baja fidelidad?",
-                    "¿Se identifican los flujos de navegación principales entre las pantallas conceptuales sin recurrir a diseño visual decorativo?",
-                    "¿La estructura de las pantallas principales mantiene un equilibrio de espacios y contenido sin zonas sobrecargadas?"
+                    "¿Se dejó un espacio claro para cada parte principal que pidió el proyecto?",
+                    "¿Las cajas y recuadros dejan ver dónde irán los listados, buscadores o botones?",
+                    "¿Se incluye un espacio visible para el menú o navegación principal?",
+                    "¿El boceto muestra de forma sencilla dónde estará la información más importante?"
                 ]
                 
         created_any = False
         for desc in checklist_list:
+            clean_desc = str(desc).strip()
+            if not clean_desc:
+                continue
             new_item = DisenoConceptualChecklistItem(
                 proyecto_id=proyecto_id,
-                pregunta=desc[:255],
+                pregunta=clean_desc,
                 origen=OrigenChecklist.ia,
                 estado=EstadoChecklist.pendiente
             )

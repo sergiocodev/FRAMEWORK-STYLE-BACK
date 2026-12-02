@@ -55,9 +55,24 @@ def ensure_nodos_pantalla_columns():
             conn.execute(text("ALTER TABLE nodos_pantalla MODIFY COLUMN nombre VARCHAR(255) NOT NULL"))
 
 
+def ensure_checklist_columns():
+    """Amplia de forma idempotente pregunta en checklists de Fase 2 para evitar recortes."""
+    inspector = inspect(engine)
+    table_names = set(inspector.get_table_names())
+    for table in ("wireframe_checklist_items", "diseno_conceptual_checklist_items"):
+        if table not in table_names:
+            continue
+        cols = {col["name"]: col for col in inspector.get_columns(table)}
+        preg_col = cols.get("pregunta")
+        if preg_col and getattr(preg_col.get("type"), "length", None) is not None:
+            with engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE {table} MODIFY COLUMN pregunta TEXT NOT NULL"))
+
+
 ensure_typography_columns()
 ensure_config_columns()
 ensure_nodos_pantalla_columns()
+ensure_checklist_columns()
 
 app = FastAPI(title="API STYLE")
 

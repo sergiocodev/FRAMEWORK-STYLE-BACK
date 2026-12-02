@@ -119,7 +119,7 @@ class WireframeChecklistItem(Base):
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     wireframe_id = Column(BigInteger, ForeignKey("wireframes.id", ondelete="CASCADE"), nullable=False)
-    pregunta = Column(String(255), nullable=False)
+    pregunta = Column(Text, nullable=False)
     origen = Column(Enum(OrigenChecklist), nullable=False, default=OrigenChecklist.ia)
     estado = Column(Enum(EstadoChecklist), nullable=False, default=EstadoChecklist.pendiente)
     creado_en = Column(DateTime, server_default=text('CURRENT_TIMESTAMP'))
@@ -132,7 +132,7 @@ class DisenoConceptualChecklistItem(Base):
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     proyecto_id = Column(BigInteger, ForeignKey("proyectos.id", ondelete="CASCADE"), nullable=False)
-    pregunta = Column(String(255), nullable=False)
+    pregunta = Column(Text, nullable=False)
     origen = Column(Enum(OrigenChecklist), nullable=False, default=OrigenChecklist.ia)
     estado = Column(Enum(EstadoChecklist), nullable=False, default=EstadoChecklist.pendiente)
     creado_en = Column(DateTime, server_default=text('CURRENT_TIMESTAMP'))

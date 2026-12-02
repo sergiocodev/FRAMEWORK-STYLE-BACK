@@ -243,7 +243,7 @@ DROP TABLE IF EXISTS `wireframe_checklist_items`;
 CREATE TABLE `wireframe_checklist_items` (
   `id` BIGINT AUTO_INCREMENT NOT NULL,
   `wireframe_id` BIGINT NOT NULL,
-  `pregunta` VARCHAR(255) NOT NULL,
+  `pregunta` TEXT NOT NULL,
   `origen` ENUM('manual', 'ia') NOT NULL DEFAULT 'ia',
   `estado` ENUM('pendiente', 'aceptado', 'descartado') NOT NULL DEFAULT 'pendiente',
   `creado_en` DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -259,7 +259,7 @@ DROP TABLE IF EXISTS `diseno_conceptual_checklist_items`;
 CREATE TABLE `diseno_conceptual_checklist_items` (
   `id` BIGINT AUTO_INCREMENT NOT NULL,
   `proyecto_id` BIGINT NOT NULL,
-  `pregunta` VARCHAR(255) NOT NULL,
+  `pregunta` TEXT NOT NULL,
   `origen` ENUM('manual', 'ia') NOT NULL DEFAULT 'ia',
   `estado` ENUM('pendiente', 'aceptado', 'descartado') NOT NULL DEFAULT 'pendiente',
   `creado_en` DATETIME DEFAULT CURRENT_TIMESTAMP,
