@@ -17,6 +17,7 @@ class ArchivoCreate(ArchivoBase):
 
 class ArchivoResponse(ArchivoBase):
     id: int
+    ruta_almacenamiento: Optional[str] = None
     subido_por: int
     subido_en: datetime
 
