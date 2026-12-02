@@ -1,8 +1,11 @@
-from fastapi import FastAPI
+import os
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from sqlalchemy import inspect, text
+from sqlalchemy.orm import Session
 from app.routers import user_router, auth_router, investigation_router, project_router, diseno_conceptual_router, diseno_detallado_router, diseno_detallado_pantallas_router, diseno_visual_router, client_router, assessment_router
-from app.core.database import engine, Base
+from app.core.database import engine, Base, get_db
 from app.models import user_model, client_model, project_model, file_model, investigation_model, diseno_conceptual_model, diseno_visual_model, diseno_detallado_model, assessment_model
 
 # Crear las tablas en la base de datos automáticamente al iniciar
@@ -94,7 +97,29 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Serve uploaded files
+# Serve uploaded files con respaldo automático desde BD si el almacenamiento local se reinició
+os.makedirs("uploads", exist_ok=True)
+
+
+@app.get("/uploads/{file_path:path}")
+def serve_uploaded_file(file_path: str, db: Session = Depends(get_db)):
+    from app.services.file_service import restore_upload_file_by_rel_path
+
+    uploads_root = os.path.abspath("uploads")
+    requested_abs = os.path.abspath(os.path.join(uploads_root, file_path))
+    if not requested_abs.startswith(uploads_root):
+        raise HTTPException(status_code=400, detail="Ruta inválida")
+
+    if os.path.isfile(requested_abs):
+        return FileResponse(requested_abs)
+
+    restored_path = restore_upload_file_by_rel_path(db, file_path)
+    if restored_path and os.path.isfile(restored_path):
+        return FileResponse(restored_path)
+
+    raise HTTPException(status_code=404, detail="Archivo no encontrado")
+
+
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 app.include_router(auth_router.router)

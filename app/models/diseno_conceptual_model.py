@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, text, BigInteger, Enum, ForeignKey, Boolean
+from sqlalchemy import Column, Integer, String, Text, DateTime, text, BigInteger, Enum, ForeignKey, Boolean, JSON
+from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 import enum
@@ -99,6 +100,15 @@ class Wireframe(Base):
     nodo = relationship("NodoPantalla", back_populates="wireframes")
     archivo = relationship("Archivo")
     checklist_items = relationship("WireframeChecklistItem", back_populates="wireframe", cascade="all, delete-orphan")
+    evaluacion = relationship("WireframeEvaluacion", back_populates="wireframe", uselist=False, cascade="all, delete-orphan")
+
+    @property
+    def ngo_result(self):
+        return self.evaluacion.ngo_result if self.evaluacion else None
+
+    @property
+    def multicriteria_result(self):
+        return self.evaluacion.multicriteria_result if self.evaluacion else None
 
     @property
     def archivo_url(self):
@@ -112,6 +122,27 @@ class Wireframe(Base):
         if self.archivo:
             return self.archivo.nombre_original
         return None
+
+
+class WireframeEvaluacion(Base):
+    __tablename__ = "wireframe_evaluaciones"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    wireframe_id = Column(BigInteger, ForeignKey("wireframes.id", ondelete="CASCADE"), nullable=False, unique=True)
+    ngo_result = Column(JSON, nullable=True)
+    multicriteria_result = Column(JSON, nullable=True)
+    restructuring_result = Column(JSON, nullable=True)
+    actualizado_en = Column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    wireframe = relationship("Wireframe", back_populates="evaluacion")
+
+
+class DisenoConceptualConfig(Base):
+    __tablename__ = "diseno_conceptual_config"
+
+    proyecto_id = Column(BigInteger, ForeignKey("proyectos.id", ondelete="CASCADE"), primary_key=True)
+    custom_modules = Column(JSON, nullable=True)
+    actualizado_en = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
 
 class WireframeChecklistItem(Base):

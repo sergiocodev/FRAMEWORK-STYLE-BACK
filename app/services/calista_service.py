@@ -536,7 +536,9 @@ def analizar_proyecto_calista(
                 DisenoDetalladoArchivo.id == p.get("id")
             ).first()
             if diseno_archivo and diseno_archivo.archivo and diseno_archivo.archivo.ruta_almacenamiento:
-                ruta_fisica = diseno_archivo.archivo.ruta_almacenamiento
+                from app.services import file_service
+                restored = file_service.ensure_archivo_on_disk(db, diseno_archivo.archivo)
+                ruta_fisica = restored or diseno_archivo.archivo.ruta_almacenamiento
 
         if not (ruta_fisica and os.path.exists(ruta_fisica)) and archivo_url:
             candidato = os.path.join(os.getcwd(), archivo_url.lstrip("/"))

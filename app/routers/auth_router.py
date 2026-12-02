@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.dependencies import get_current_user
 from app.core.security import verify_password, create_access_token
 from app.core.config import settings
 from app.services import user_service
@@ -88,3 +89,12 @@ def google_login(google_token: user_schema.GoogleToken, db: Session = Depends(ge
 
     except ValueError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token de Google inválido")
+
+
+@router.post("/refresh")
+def refresh_access_token(current_user: user_schema.User = Depends(get_current_user)):
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        data={"sub": current_user.username}, expires_delta=access_token_expires
+    )
+    return {"access_token": access_token, "token_type": "bearer"}

@@ -4,7 +4,11 @@ import uuid
 import shutil
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, UploadFile
-from app.models.diseno_conceptual_model import NodoPantalla, NodoConexion, ContenidoItem, Wireframe, WireframeChecklistItem
+from app.models.diseno_conceptual_model import (
+    NodoPantalla, NodoConexion, ContenidoItem, Wireframe, WireframeChecklistItem,
+    WireframeEvaluacion, DisenoConceptualConfig
+)
+from app.services import file_service
 from app.schemas.diseno_conceptual_schema import (
     NodoPantallaCreate, NodoPantallaUpdate, NodoConexionCreate,
     ContenidoItemCreate, WireframeCreate, ContenidoItemUpdate, WireframeChecklistItemUpdate, WireframeChecklistItemCreate
@@ -155,13 +159,18 @@ def create_wireframe(db: Session, proyecto_id: int, file: UploadFile, nodo_id: O
 
     nuevo_archivo = Archivo(
         proyecto_id=proyecto_id,
+        fase_id=2,
+        contexto_tipo="wireframe",
         nombre_original=file.filename,
         ruta_almacenamiento=file_path,
-        subido_por=1
+        mime_type=file.content_type,
+        tamano_bytes=os.path.getsize(file_path),
+        subido_por=file_service.resolve_uploader_user_id(db, proyecto_id)
     )
     db.add(nuevo_archivo)
     db.commit()
     db.refresh(nuevo_archivo)
+    file_service.save_archivo_contenido(db, nuevo_archivo.id, file_path)
 
     if nodo_id is not None:
         existing_wfs = db.query(Wireframe).filter(
@@ -418,6 +427,44 @@ def delete_wireframe_checklist_item(db: Session, item_id: int):
     db.delete(item)
     db.commit()
     return {"message": "Item eliminado"}
+
+
+# --- PERSISTENCIA DE EVALUACIONES AUTOMÁTICAS Y MÓDULOS PERSONALIZADOS (FASE 2) ---
+def save_wireframe_evaluation(db: Session, wireframe_id: int, field_name: str, result_payload: dict):
+    """Guarda en base de datos el resultado de evaluación (ngo_result, multicriteria_result o restructuring_result)."""
+    evaluacion = db.query(WireframeEvaluacion).filter(WireframeEvaluacion.wireframe_id == wireframe_id).first()
+    if not evaluacion:
+        evaluacion = WireframeEvaluacion(wireframe_id=wireframe_id)
+        db.add(evaluacion)
+    setattr(evaluacion, field_name, result_payload)
+    db.commit()
+    db.refresh(evaluacion)
+    return evaluacion
+
+
+def get_custom_modules(db: Session, proyecto_id: int):
+    config = db.query(DisenoConceptualConfig).filter(DisenoConceptualConfig.proyecto_id == proyecto_id).first()
+    return config.custom_modules if (config and config.custom_modules) else []
+
+
+def save_custom_modules(db: Session, proyecto_id: int, modules: list):
+    clean_modules = []
+    seen = set()
+    for mod in modules or []:
+        text_val = str(mod).strip()
+        if text_val and text_val not in seen:
+            seen.add(text_val)
+            clean_modules.append(text_val)
+
+    config = db.query(DisenoConceptualConfig).filter(DisenoConceptualConfig.proyecto_id == proyecto_id).first()
+    if not config:
+        config = DisenoConceptualConfig(proyecto_id=proyecto_id, custom_modules=clean_modules)
+        db.add(config)
+    else:
+        config.custom_modules = clean_modules
+    db.commit()
+    db.refresh(config)
+    return config.custom_modules or []
 
 
 

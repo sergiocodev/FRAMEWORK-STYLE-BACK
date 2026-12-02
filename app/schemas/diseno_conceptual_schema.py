@@ -1,5 +1,5 @@
-﻿from pydantic import BaseModel
-from typing import Optional, List
+from pydantic import BaseModel
+from typing import Optional, List, Any
 from datetime import datetime
 from app.models.diseno_conceptual_model import TipoNodo, EstadoVerificacion, TipoConexion, TipoContenido, PrioridadContenido, OrigenChecklist, EstadoChecklist
 from app.schemas.file_schema import ArchivoResponse
@@ -111,9 +111,15 @@ class WireframeResponse(WireframeBase):
     checklist_items: List[WireframeChecklistItemResponse] = []
     archivo_url: Optional[str] = None
     fileName: Optional[str] = None
+    ngo_result: Optional[Any] = None
+    multicriteria_result: Optional[Any] = None
 
     class Config:
         from_attributes = True
+
+
+class DisenoConceptualModulesUpdate(BaseModel):
+    custom_modules: List[str] = []
 
 
 # --- INVENTARIO UPDATE ---

@@ -1,4 +1,5 @@
-from sqlalchemy import Column, String, DateTime, text, BigInteger, Integer, ForeignKey
+from sqlalchemy import Column, String, DateTime, text, BigInteger, Integer, ForeignKey, LargeBinary
+from sqlalchemy.dialects.mysql import LONGBLOB
 from app.core.database import Base
 
 class Archivo(Base):
@@ -15,3 +16,11 @@ class Archivo(Base):
     tamano_bytes = Column(Integer, nullable=True)
     subido_por = Column(Integer, ForeignKey("users.id"), nullable=False)
     subido_en = Column(DateTime, server_default=text('CURRENT_TIMESTAMP'))
+
+
+class ArchivoContenido(Base):
+    """Respaldo binario en BD para evitar pérdida de archivos en contenedores efímeros."""
+    __tablename__ = "archivo_contenidos"
+
+    archivo_id = Column(BigInteger, ForeignKey("archivos.id", ondelete="CASCADE"), primary_key=True)
+    contenido = Column(LargeBinary().with_variant(LONGBLOB, "mysql"), nullable=False)
