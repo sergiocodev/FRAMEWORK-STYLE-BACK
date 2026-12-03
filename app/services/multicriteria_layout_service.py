@@ -23,7 +23,7 @@ import math
 from typing import Dict, List, Tuple, Any
 import numpy as np
 
-from app.services.aesthetic_restructuring_service import _extract_wireframe_widgets
+from app.services.wireframe_widget_detector import _extract_wireframe_widgets
 
 
 # ---------------------------------------------------------------------------

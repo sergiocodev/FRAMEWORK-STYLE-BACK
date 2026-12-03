@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from fastapi import UploadFile, HTTPException
 from app.models.diseno_detallado_model import DisenoDetalladoArchivo, DisenoDetalladoAlerta, DisenoDetalladoChecklistItem, EstadoDiseno, TipoAlerta
 from app.models.file_model import Archivo
+from app.services import file_service
 import uuid
 import os
 import shutil
@@ -21,18 +22,21 @@ async def upload_and_analyze_design(db: Session, proyecto_id: int, nodo_id: int,
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
     
-    # Registrar archivo en DB
+    # Registrar archivo en DB con respaldo binario
     db_archivo = Archivo(
         proyecto_id=proyecto_id,
+        fase_id=4,
+        contexto_tipo="diseno_detallado",
         nombre_original=file.filename,
         ruta_almacenamiento=file_path,
         mime_type=file.content_type,
         tamano_bytes=os.path.getsize(file_path),
-        subido_por=1
+        subido_por=file_service.resolve_uploader_user_id(db, proyecto_id)
     )
     db.add(db_archivo)
     db.commit()
     db.refresh(db_archivo)
+    file_service.save_archivo_contenido(db, db_archivo.id, file_path)
 
     # Eliminar disenio anterior si existe para este nodo
     existing_diseno = db.query(DisenoDetalladoArchivo).filter(DisenoDetalladoArchivo.nodo_id == nodo_id).first()

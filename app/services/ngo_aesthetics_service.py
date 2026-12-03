@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
-from app.services.aesthetic_restructuring_service import _extract_wireframe_widgets
+from app.services.wireframe_widget_detector import _extract_wireframe_widgets
 
 
 # ---------------------------------------------------------------------------

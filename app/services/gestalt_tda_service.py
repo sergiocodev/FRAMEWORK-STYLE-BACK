@@ -641,7 +641,9 @@ def analizar_proyecto_gestalt_tda(
             DisenoDetalladoArchivo.id == pantalla_target.get("id")
         ).first()
         if diseno_archivo and diseno_archivo.archivo and diseno_archivo.archivo.ruta_almacenamiento:
-            ruta_fisica = diseno_archivo.archivo.ruta_almacenamiento
+            from app.services import file_service
+            restored = file_service.ensure_archivo_on_disk(db, diseno_archivo.archivo)
+            ruta_fisica = restored or diseno_archivo.archivo.ruta_almacenamiento
 
     if ruta_fisica and os.path.exists(ruta_fisica):
         elementos, _ = _extraer_puntos_de_imagen(ruta_fisica)

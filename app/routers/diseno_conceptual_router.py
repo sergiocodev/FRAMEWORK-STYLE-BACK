@@ -6,8 +6,8 @@ from app.core.database import get_db
 from app.schemas import diseno_conceptual_schema
 from app.services import diseno_conceptual_service
 from app.services import ngo_aesthetics_service
-from app.services import aesthetic_restructuring_service
 from app.services import multicriteria_layout_service
+from app.services import file_service
 from app.models.diseno_conceptual_model import Wireframe
 
 router = APIRouter(
@@ -121,60 +121,55 @@ def update_wireframe_checklist_item(proyecto_id: int, wireframe_id: int, item_id
 def delete_wireframe_checklist_item(proyecto_id: int, wireframe_id: int, item_id: int, db: Session = Depends(get_db)):
     return diseno_conceptual_service.delete_wireframe_checklist_item(db, item_id)
 
-# --- METRICAS ESTETICAS NGO ET AL. 2003 ---
-@router.post("/wireframes/{wireframe_id}/evaluar-ngo", summary="Evaluar Estetica Wireframe (Ngo et al. 2003)")
-def evaluar_wireframe_ngo(proyecto_id: int, wireframe_id: int, db: Session = Depends(get_db)):
+def _resolve_wireframe_image_path(db: Session, wireframe_id: int) -> str:
     import os
     wf = db.query(Wireframe).filter(Wireframe.id == wireframe_id).first()
     if not wf:
         raise HTTPException(status_code=404, detail="Wireframe no encontrado")
     if not wf.archivo or not getattr(wf.archivo, "ruta_almacenamiento", None):
         raise HTTPException(status_code=400, detail="El wireframe no tiene imagen asociada")
-    image_path = wf.archivo.ruta_almacenamiento
+
+    restored_path = file_service.ensure_archivo_on_disk(db, wf.archivo)
+    image_path = restored_path or wf.archivo.ruta_almacenamiento
     if not os.path.isabs(image_path):
         image_path = os.path.join(os.getcwd(), image_path)
+    if not os.path.exists(image_path):
+        raise HTTPException(status_code=404, detail="Archivo de imagen no encontrado en el servidor")
+    return image_path
+
+
+# --- MODULOS PERSONALIZADOS (PERSISTIDOS EN BD) ---
+@router.get("/modulos-personalizados", response_model=List[str], summary="Listar Módulos Personalizados de Fase 2")
+def get_custom_modules(proyecto_id: int, db: Session = Depends(get_db)):
+    return diseno_conceptual_service.get_custom_modules(db, proyecto_id)
+
+
+@router.put("/modulos-personalizados", response_model=List[str], summary="Guardar Módulos Personalizados de Fase 2")
+def save_custom_modules(proyecto_id: int, payload: diseno_conceptual_schema.DisenoConceptualModulesUpdate, db: Session = Depends(get_db)):
+    return diseno_conceptual_service.save_custom_modules(db, proyecto_id, payload.custom_modules)
+
+
+# --- METRICAS ESTETICAS NGO ET AL. 2003 ---
+@router.post("/wireframes/{wireframe_id}/evaluar-ngo", summary="Evaluar Estetica Wireframe (Ngo et al. 2003)")
+def evaluar_wireframe_ngo(proyecto_id: int, wireframe_id: int, db: Session = Depends(get_db)):
+    image_path = _resolve_wireframe_image_path(db, wireframe_id)
     try:
         result = ngo_aesthetics_service.evaluar_wireframe_ngo(image_path)
+        diseno_conceptual_service.save_wireframe_evaluation(db, wireframe_id, "ngo_result", result)
         return result
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="Archivo de imagen no encontrado en el servidor")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al calcular metricas: {str(e)}")
 
-# --- REESTRUCTURACION ESTETICA AUTOMATIZADA (Bessghaier et al. 2022) ---
-@router.post("/wireframes/{wireframe_id}/reestructurar-estetica", summary="Reestructuracion Estetica Automatizada de Wireframe (Bessghaier et al. 2022)")
-def reestructurar_wireframe_estetica(proyecto_id: int, wireframe_id: int, db: Session = Depends(get_db)):
-    import os
-    wf = db.query(Wireframe).filter(Wireframe.id == wireframe_id).first()
-    if not wf:
-        raise HTTPException(status_code=404, detail="Wireframe no encontrado")
-    if not wf.archivo or not getattr(wf.archivo, "ruta_almacenamiento", None):
-        raise HTTPException(status_code=400, detail="El wireframe no tiene imagen asociada")
-    image_path = wf.archivo.ruta_almacenamiento
-    if not os.path.isabs(image_path):
-        image_path = os.path.join(os.getcwd(), image_path)
-    try:
-        result = aesthetic_restructuring_service.restructure_wireframe(image_path)
-        return result
-    except FileNotFoundError:
-        raise HTTPException(status_code=404, detail="Archivo de imagen no encontrado en el servidor")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error al reestructurar estetica: {str(e)}")
 
 # --- EVALUACION MULTICRITERIO DE LAYOUT (REGRESION Y ENTROPIA) ---
 @router.post("/wireframes/{wireframe_id}/evaluar-multicriterio", summary="Evaluacion Multicriterio de Layout de Wireframe")
 def evaluar_wireframe_multicriterio(proyecto_id: int, wireframe_id: int, db: Session = Depends(get_db)):
-    import os
-    wf = db.query(Wireframe).filter(Wireframe.id == wireframe_id).first()
-    if not wf:
-        raise HTTPException(status_code=404, detail="Wireframe no encontrado")
-    if not wf.archivo or not getattr(wf.archivo, "ruta_almacenamiento", None):
-        raise HTTPException(status_code=400, detail="El wireframe no tiene imagen asociada")
-    image_path = wf.archivo.ruta_almacenamiento
-    if not os.path.isabs(image_path):
-        image_path = os.path.join(os.getcwd(), image_path)
+    image_path = _resolve_wireframe_image_path(db, wireframe_id)
     try:
         result = multicriteria_layout_service.evaluate_multicriteria_layout(image_path)
+        diseno_conceptual_service.save_wireframe_evaluation(db, wireframe_id, "multicriteria_result", result)
         return result
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="Archivo de imagen no encontrado en el servidor")
