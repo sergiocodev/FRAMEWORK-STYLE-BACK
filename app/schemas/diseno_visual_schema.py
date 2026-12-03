@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional, List
+from typing import Optional, List, Dict
 
 # Config schemas
 class DisenoVisualConfigBase(BaseModel):
@@ -16,6 +16,7 @@ class DisenoVisualConfigBase(BaseModel):
     escala_ratio: Optional[float] = 1.25
     baseline_grid_step: Optional[int] = 4
     arquetipo: Optional[str] = "saas"
+    pasos_completados: Optional[Dict[str, bool]] = None
 
 class DisenoVisualConfigCreate(DisenoVisualConfigBase):
     proyecto_id: int

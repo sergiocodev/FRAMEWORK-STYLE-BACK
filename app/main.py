@@ -37,6 +37,8 @@ def ensure_config_columns():
             conn.execute(text("ALTER TABLE diseno_visual_config ADD COLUMN baseline_grid_step INT DEFAULT 4"))
         if "arquetipo" not in existing_cols:
             conn.execute(text("ALTER TABLE diseno_visual_config ADD COLUMN arquetipo VARCHAR(50) DEFAULT 'saas'"))
+        if "pasos_completados" not in existing_cols:
+            conn.execute(text("ALTER TABLE diseno_visual_config ADD COLUMN pasos_completados JSON NULL"))
 
 
 ensure_typography_columns()

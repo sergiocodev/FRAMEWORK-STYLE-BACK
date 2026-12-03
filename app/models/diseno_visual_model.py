@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, text, BigInteger, ForeignKey, Float, Text
+from sqlalchemy import Column, Integer, String, DateTime, text, BigInteger, ForeignKey, Float, Text, JSON
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 
@@ -22,6 +22,7 @@ class DisenoVisualConfig(Base):
     escala_ratio = Column(Float, default=1.25)
     baseline_grid_step = Column(Integer, default=4)
     arquetipo = Column(String(50), default="saas")
+    pasos_completados = Column(JSON, nullable=True)
 
     creado_en = Column(DateTime, server_default=text('CURRENT_TIMESTAMP'))
     actualizado_en = Column(DateTime, server_default=text('CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'))
