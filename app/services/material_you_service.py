@@ -295,6 +295,23 @@ class MaterialYouService:
         return f"#{argb & 0xFFFFFF:06X}"
 
     @classmethod
+    def _pick_best_on_color(cls, bg_hex: str, pal: TonalPalette) -> str:
+        """Selecciona el color 'on_*' con mayor distancia perceptual de Tono HCT sobre bg_hex."""
+        bg_tone = Hct.from_int(cls._hex_to_argb(bg_hex)).tone
+        candidates = [
+            "#FFFFFF",
+            cls._argb_to_hex(pal.tone(99)),
+            cls._argb_to_hex(pal.tone(95)),
+            cls._argb_to_hex(pal.tone(10)),
+            cls._argb_to_hex(pal.tone(5)),
+            "#0F172A",
+        ]
+        return max(
+            candidates,
+            key=lambda c: abs(bg_tone - Hct.from_int(cls._hex_to_argb(c)).tone),
+        )
+
+    @classmethod
     def extract_color_from_image(cls, image_base64: str) -> str:
         """
         Extrae el color predominante y armónico de una imagen en base64
@@ -489,6 +506,16 @@ class MaterialYouService:
                 for t in cls.STANDARD_TONES
             }
 
+        # 6. Aplicar colores anclados del Manual de Marca (multi-semilla) recalculando pares on_* y contenedores
+        if req.pinned_colors:
+            cls._apply_pinned_colors(
+                colores=colores,
+                tokens_map=tokens_map,
+                tonal_palettes=tonal_palettes,
+                pinned_colors=req.pinned_colors,
+                is_dark=is_dark
+            )
+
         return MaterialYouGenerateResponse(
             source_hex=source_hex,
             hct=MaterialYouHCT(
@@ -503,3 +530,111 @@ class MaterialYouService:
             tokens=tokens_map,
             tonal_palettes=tonal_palettes
         )
+
+    @classmethod
+    def _apply_pinned_colors(
+        cls,
+        colores: List[MaterialYouColorToken],
+        tokens_map: Dict[str, str],
+        tonal_palettes: Dict[str, Dict[int, str]],
+        pinned_colors: Dict[str, str],
+        is_dark: bool
+    ) -> None:
+        """
+        Aplica colores anclados del manual de marca sobre los tokens de Material You
+        recalculando paletas tonales y pares de contraste (on_*, containers).
+        """
+        role_to_token_id = {
+            "principal": "primary",
+            "primary": "primary",
+            "secundario": "secondary",
+            "secondary": "secondary",
+            "acento": "tertiary",
+            "terciario": "tertiary",
+            "tertiary": "tertiary",
+            "fondo": "background",
+            "background": "background",
+            "superficie": "surface",
+            "surface": "surface",
+            "borde": "outline",
+            "outline": "outline",
+            "texto principal": "on_surface",
+            "texto secundario": "on_surface_variant",
+            "éxito": "success",
+            "exito": "success",
+            "success": "success",
+            "advertencia": "warning",
+            "warning": "warning",
+            "error": "error",
+            "información": "info",
+            "informacion": "info",
+            "info": "info",
+        }
+
+        def set_token(token_id: str, hex_val: str) -> None:
+            tokens_map[token_id] = hex_val
+            clean_id = token_id.replace("_", "-")
+            target_name = f"md.sys.color.{clean_id}"
+            for item in colores:
+                if item.token_name == target_name:
+                    item.hex_code = hex_val
+
+        for raw_key, raw_hex in pinned_colors.items():
+            if not raw_key or not raw_hex:
+                continue
+            clean_hex = raw_hex.strip()
+            if not re.fullmatch(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})", clean_hex):
+                continue
+
+            norm_hex = cls._normalize_hex(clean_hex)
+            argb = cls._hex_to_argb(norm_hex)
+            hct_val = Hct.from_int(argb)
+            pal = TonalPalette.from_int(argb)
+            mapped_id = role_to_token_id.get(raw_key.strip().lower(), raw_key.strip().lower())
+
+            if mapped_id in ("primary", "secondary", "tertiary"):
+                set_token(mapped_id, norm_hex)
+                tonal_palettes[mapped_id] = {
+                    t: cls._argb_to_hex(pal.tone(t)) for t in cls.STANDARD_TONES
+                }
+                on_hex = cls._pick_best_on_color(norm_hex, pal)
+                set_token(f"on_{mapped_id}", on_hex)
+                container_hex = cls._argb_to_hex(pal.tone(30 if is_dark else 90))
+                set_token(f"{mapped_id}_container", container_hex)
+                if mapped_id in ("primary", "secondary"):
+                    on_cont_hex = cls._pick_best_on_color(container_hex, pal)
+                    set_token(f"on_{mapped_id}_container", on_cont_hex)
+            elif mapped_id in ("surface", "background"):
+                # Adaptación tonal si la polaridad del color del manual no coincide con el tema
+                polarity_conflict = (is_dark and hct_val.tone > 55) or (not is_dark and hct_val.tone < 45)
+                if polarity_conflict:
+                    adapted_tone = (6 if mapped_id == "background" else 12) if is_dark else (98 if mapped_id == "background" else 99)
+                    final_hex = cls._argb_to_hex(pal.tone(adapted_tone))
+                    tonal_palettes["neutral"] = {
+                        t: cls._argb_to_hex(pal.tone(t)) for t in cls.STANDARD_TONES
+                    }
+                else:
+                    final_hex = norm_hex
+                set_token(mapped_id, final_hex)
+                on_hex = cls._pick_best_on_color(final_hex, pal)
+                set_token(f"on_{mapped_id}", on_hex)
+            elif mapped_id in ("on_surface", "on_surface_variant", "outline"):
+                polarity_conflict = (is_dark and hct_val.tone < 45) or (not is_dark and hct_val.tone > 60)
+                if polarity_conflict:
+                    if mapped_id == "outline":
+                        adapted_tone = 60 if is_dark else 50
+                    else:
+                        adapted_tone = 90 if is_dark else 15
+                    final_hex = cls._argb_to_hex(pal.tone(adapted_tone))
+                else:
+                    final_hex = norm_hex
+                set_token(mapped_id, final_hex)
+            elif mapped_id in ("success", "warning", "error", "info"):
+                set_token(mapped_id, norm_hex)
+                tonal_palettes[mapped_id] = {
+                    t: cls._argb_to_hex(pal.tone(t)) for t in cls.STANDARD_TONES
+                }
+                on_hex = cls._pick_best_on_color(norm_hex, pal)
+                set_token(f"on_{mapped_id}", on_hex)
+            else:
+                set_token(mapped_id, norm_hex)

@@ -97,10 +97,10 @@ def optimize_palette_mssboa(req: schemas.MSSBOAOptimizeRequest):
             base_hex=req.base_hex,
             harmony_type=req.harmony_type or "Complementary",
             mode=req.mode or "light",
-            wcag_target=req.wcag_target or "AA",
             population_size=req.population_size or 30,
             max_iterations=req.max_iterations or 50,
-            seed=req.seed
+            seed=req.seed,
+            pinned_colors=req.pinned_colors
         )
         return optimizer.optimize()
     except Exception as e:

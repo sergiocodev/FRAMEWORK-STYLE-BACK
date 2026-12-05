@@ -11,6 +11,7 @@ enhanced with:
 
 import math
 import random
+import re
 import time
 from typing import List, Dict, Tuple, Optional
 from dataclasses import dataclass, field
@@ -91,22 +92,6 @@ def hsl_to_rgb(h: float, s: float, l: float) -> Tuple[int, int, int]:
         int(round(b * 255))
     )
 
-def relative_luminance(rgb: Tuple[int, int, int]) -> float:
-    def channel_linear(val: int) -> float:
-        c = val / 255.0
-        return c / 12.92 if c <= 0.03928 else math.pow((c + 0.055) / 1.055, 2.4)
-    r_lin = channel_linear(rgb[0])
-    g_lin = channel_linear(rgb[1])
-    b_lin = channel_linear(rgb[2])
-    return 0.2126 * r_lin + 0.7152 * g_lin + 0.0722 * b_lin
-
-def wcag_contrast_ratio(rgb1: Tuple[int, int, int], rgb2: Tuple[int, int, int]) -> float:
-    l1 = relative_luminance(rgb1)
-    l2 = relative_luminance(rgb2)
-    lighter = max(l1, l2)
-    darker = min(l1, l2)
-    return (lighter + 0.05) / (darker + 0.05)
-
 def perceptual_distance(rgb1: Tuple[int, int, int], rgb2: Tuple[int, int, int]) -> float:
     # Weighted Euclidean distance in RGB approximating human vision (redmean)
     r_bar = (rgb1[0] + rgb2[0]) / 2.0
@@ -154,32 +139,46 @@ class MSSBOAOptimizer:
         base_hex: str = "#2563EB",
         harmony_type: str = "Complementary",
         mode: str = "light",
-        wcag_target: str = "AA", # "AA" (4.5:1) or "AAA" (7.0:1)
         population_size: int = 30,
         max_iterations: int = 60,
-        seed: Optional[int] = None
+        seed: Optional[int] = None,
+        pinned_colors: Optional[Dict[str, str]] = None
     ):
         self.base_hex = base_hex
         self.base_rgb = hex_to_rgb(base_hex)
         self.base_hsl = rgb_to_hsl(*self.base_rgb)
         self.harmony_type = harmony_type if harmony_type in HARMONY_ANGLES else "Complementary"
         self.mode = mode.lower() # "light" or "dark"
-        self.wcag_target_ratio = 7.0 if wcag_target.upper() == "AAA" else 4.5
         self.pop_size = max(10, population_size)
         self.max_iter = max(20, max_iterations)
         
         if seed is not None:
             random.seed(seed)
 
-        # Number of colors to generate = len(DEFAULT_UI_ROLES) = 12
-        # Each color has 3 genes (H, S, L). Color 0 (Principal) is anchored to base_hex!
+        # Role 0 (Principal) is always anchored to base_hex; additional roles may be pinned.
         self.num_colors = len(DEFAULT_UI_ROLES)
-        self.dim = (self.num_colors - 1) * 3
+        self.fixed_rgb: Dict[int, Tuple[int, int, int]] = {0: self.base_rgb}
+        if pinned_colors:
+            normalized_pins = {
+                str(k).strip().lower(): str(v).strip()
+                for k, v in pinned_colors.items()
+                if k and v and re.match(r'^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$', str(v).strip())
+            }
+            for i in range(1, self.num_colors):
+                uso_key = DEFAULT_UI_ROLES[i]["uso"].strip().lower()
+                token_key = DEFAULT_UI_ROLES[i]["token_name"].strip().lower()
+                matched_hex = normalized_pins.get(uso_key) or normalized_pins.get(token_key)
+                if matched_hex:
+                    rgb = hex_to_rgb(matched_hex)
+                    self.fixed_rgb[i] = self._adapt_pinned_polarity(DEFAULT_UI_ROLES[i]["uso"], rgb)
+
+        self.free_indices: List[int] = [i for i in range(self.num_colors) if i not in self.fixed_rgb]
+        self.dim = len(self.free_indices) * 3
 
         # Bounds for genes: (H in [0, 1], S in [0.05, 1.0], L in [0.05, 0.95])
         self.lb = []
         self.ub = []
-        for i in range(1, self.num_colors):
+        for i in self.free_indices:
             uso = DEFAULT_UI_ROLES[i]["uso"]
             
             # H bounds (hue guidance for semantic clarity)
@@ -237,6 +236,31 @@ class MSSBOAOptimizer:
                 self.lb.extend([0.25, 0.30])
                 self.ub.extend([1.0, 0.75])
 
+    def _adapt_pinned_polarity(self, uso: str, rgb: Tuple[int, int, int]) -> Tuple[int, int, int]:
+        """
+        Adapta la luminosidad (L) de roles estructurales anclados cuando su polaridad
+        contradice el tema (light/dark), preservando el matiz (H) y saturación (S).
+        """
+        h, s, l = rgb_to_hsl(*rgb)
+        is_dark = self.mode == "dark"
+
+        if uso == "Fondo":
+            if (is_dark and l > 0.55) or (not is_dark and l < 0.40):
+                return hsl_to_rgb(h, min(s, 0.25), 0.06 if is_dark else 0.97)
+        elif uso == "Superficie":
+            if (is_dark and l > 0.55) or (not is_dark and l < 0.40):
+                return hsl_to_rgb(h, min(s, 0.25), 0.11 if is_dark else 0.99)
+        elif uso == "Borde":
+            if (is_dark and l > 0.65) or (not is_dark and l < 0.35):
+                return hsl_to_rgb(h, min(s, 0.20), 0.25 if is_dark else 0.85)
+        elif uso == "Texto principal":
+            if (is_dark and l < 0.45) or (not is_dark and l > 0.60):
+                return hsl_to_rgb(h, min(s, 0.25), 0.92 if is_dark else 0.12)
+        elif uso == "Texto secundario":
+            if (is_dark and l < 0.45) or (not is_dark and l > 0.60):
+                return hsl_to_rgb(h, min(s, 0.25), 0.78 if is_dark else 0.32)
+        return rgb
+
     # ------------------------------------------
     # Strategy 1: Good Point Set Initialization (GPSI)
     # ------------------------------------------
@@ -269,12 +293,17 @@ class MSSBOAOptimizer:
         return population
 
     def _decode_individual(self, ind: List[float]) -> List[Tuple[int, int, int]]:
-        colors_rgb = [self.base_rgb] # Color 0 is fixed
-        for idx in range(self.num_colors - 1):
-            h = ind[idx * 3] % 1.0
-            s = max(self.lb[idx * 3 + 1], min(self.ub[idx * 3 + 1], ind[idx * 3 + 1]))
-            l = max(self.lb[idx * 3 + 2], min(self.ub[idx * 3 + 2], ind[idx * 3 + 2]))
-            colors_rgb.append(hsl_to_rgb(h, s, l))
+        colors_rgb: List[Tuple[int, int, int]] = []
+        free_pos = 0
+        for role_idx in range(self.num_colors):
+            if role_idx in self.fixed_rgb:
+                colors_rgb.append(self.fixed_rgb[role_idx])
+            else:
+                h = ind[free_pos * 3] % 1.0
+                s = max(self.lb[free_pos * 3 + 1], min(self.ub[free_pos * 3 + 1], ind[free_pos * 3 + 1]))
+                l = max(self.lb[free_pos * 3 + 2], min(self.ub[free_pos * 3 + 2], ind[free_pos * 3 + 2]))
+                colors_rgb.append(hsl_to_rgb(h, s, l))
+                free_pos += 1
         return colors_rgb
 
     # ------------------------------------------
@@ -289,40 +318,12 @@ class MSSBOAOptimizer:
         c_bg = colors_rgb[3]
         c_surface = colors_rgb[4]
         c_border = colors_rgb[5]
-        c_text_primary = colors_rgb[6]
-        c_text_secondary = colors_rgb[7]
         c_success = colors_rgb[8]
         c_warning = colors_rgb[9]
         c_error = colors_rgb[10]
         c_info = colors_rgb[11]
 
-        # 1. Contrast Metric (WCAG 2.1)
-        cr_text_bg = wcag_contrast_ratio(c_text_primary, c_bg)
-        cr_text_surface = wcag_contrast_ratio(c_text_primary, c_surface)
-        cr_sec_text_bg = wcag_contrast_ratio(c_text_secondary, c_bg)
-        cr_primary_bg = wcag_contrast_ratio(c_primary, c_bg)
-        cr_accent_surface = wcag_contrast_ratio(c_accent, c_surface)
-        cr_border_surface = wcag_contrast_ratio(c_border, c_surface)
-        cr_error_bg = wcag_contrast_ratio(c_error, c_bg)
-        cr_success_bg = wcag_contrast_ratio(c_success, c_bg)
-
-        # Contrast score (target WCAG threshold)
-        def score_cr(ratio: float, target: float) -> float:
-            if ratio >= target:
-                return 100.0 + min(20.0, (ratio - target) * 2.0)
-            return max(0.0, (ratio / target) * 75.0)
-
-        contrast_score = (
-            score_cr(cr_text_bg, self.wcag_target_ratio) * 0.30 +
-            score_cr(cr_text_surface, self.wcag_target_ratio) * 0.30 +
-            score_cr(cr_sec_text_bg, 3.5) * 0.10 +
-            score_cr(cr_primary_bg, 3.0) * 0.10 +
-            score_cr(cr_accent_surface, 3.0) * 0.10 +
-            score_cr(cr_error_bg, 3.0) * 0.05 +
-            score_cr(cr_success_bg, 3.0) * 0.05
-        )
-
-        # 2. Matsuda Color Harmony Metric (Hue Wheel Geometry)
+        # 1. Matsuda Color Harmony Metric (Hue Wheel Geometry)
         target_offsets = HARMONY_ANGLES.get(self.harmony_type, [0.0, 0.5])
         base_h = self.base_hsl[0]
         
@@ -349,7 +350,7 @@ class MSSBOAOptimizer:
         # Closer to 0 distance = 100 score
         harmony_score = max(0.0, 100.0 - (dist_sec + dist_acc) * 200.0)
 
-        # 3. Visual Diversity Metric (Perceptual Distinctiveness)
+        # 2. Visual Diversity Metric (Perceptual Distinctiveness)
         d_p_s = perceptual_distance(c_primary, c_secondary)
         d_p_a = perceptual_distance(c_primary, c_accent)
         d_s_a = perceptual_distance(c_secondary, c_accent)
@@ -367,7 +368,7 @@ class MSSBOAOptimizer:
         )
         diversity_score = max(0.0, min(100.0, (div_actions * 0.4 + div_semantics * 0.4 + subtle_diff * 0.2)))
 
-        # 4. Semantic correctness (Success=green, Warning=amber, Error=red, Info=sky blue)
+        # 3. Semantic correctness (Success=green, Warning=amber, Error=red, Info=sky blue)
         h_succ = rgb_to_hsl(*c_success)[0]
         h_warn = rgb_to_hsl(*c_warning)[0]
         h_err = rgb_to_hsl(*c_error)[0]
@@ -383,19 +384,15 @@ class MSSBOAOptimizer:
 
         # Combined Weighted Fitness
         total_fitness = (
-            contrast_score * 0.40 +
-            harmony_score * 0.25 +
-            diversity_score * 0.20 +
-            semantic_score * 0.15
+            harmony_score * 0.45 +
+            diversity_score * 0.35 +
+            semantic_score * 0.20
         )
 
         metrics = {
-            "contrast_score": round(contrast_score, 1),
             "harmony_score": round(harmony_score, 1),
             "diversity_score": round(diversity_score, 1),
-            "fitness_score": round(total_fitness, 1),
-            "min_contrast": round(min(cr_text_bg, cr_text_surface), 2),
-            "wcag_compliant": min(cr_text_bg, cr_text_surface) >= self.wcag_target_ratio
+            "fitness_score": round(total_fitness, 1)
         }
 
         return total_fitness, metrics
@@ -441,97 +438,103 @@ class MSSBOAOptimizer:
     # ------------------------------------------
     def optimize(self) -> Dict:
         start_time = time.time()
-        
-        # 1. Initialize with Good Point Set
-        population = self._initialize_population_gpsi()
-        fitness_list = []
-        metrics_list = []
 
-        for ind in population:
-            f, m = self.evaluate_fitness(ind)
-            fitness_list.append(f)
-            metrics_list.append(m)
+        # Edge case: all roles are pinned, evaluate directly without optimization loop
+        if self.dim == 0:
+            best_individual: List[float] = []
+            best_fitness, best_metrics = self.evaluate_fitness(best_individual)
+            convergence_history = [round(best_fitness, 2)]
+        else:
+            # 1. Initialize with Good Point Set
+            population = self._initialize_population_gpsi()
+            fitness_list = []
+            metrics_list = []
 
-        # Track global best
-        best_idx = max(range(len(fitness_list)), key=lambda i: fitness_list[i])
-        best_fitness = fitness_list[best_idx]
-        best_individual = list(population[best_idx])
-        best_metrics = metrics_list[best_idx]
+            for ind in population:
+                f, m = self.evaluate_fitness(ind)
+                fitness_list.append(f)
+                metrics_list.append(m)
 
-        convergence_history = [best_fitness]
+            # Track global best
+            best_idx = max(range(len(fitness_list)), key=lambda i: fitness_list[i])
+            best_fitness = fitness_list[best_idx]
+            best_individual = list(population[best_idx])
+            best_metrics = metrics_list[best_idx]
 
-        # 2. Iteration Loop (Secretary Bird Hunting & Predator Evasion)
-        for t in range(1, self.max_iter + 1):
-            for i in range(self.pop_size):
-                # Stage 1: Hunting (Phase 1: Exploration, Phase 2: Exploitation)
-                r_rand1 = random.choice(population)
-                r_rand2 = random.choice(population)
-                r1 = random.random()
+            convergence_history = [best_fitness]
 
-                new_ind = []
-                if r1 > 0.5:
-                    # Search behavior
-                    for j in range(self.dim):
-                        step = (r_rand1[j] - r_rand2[j]) * random.uniform(0, 1)
-                        val = population[i][j] + step
-                        new_ind.append(max(self.lb[j], min(self.ub[j], val)))
-                else:
-                    # Attack behavior
-                    exp_factor = math.exp(math.pow(t / self.max_iter, 2))
-                    for j in range(self.dim):
-                        step = exp_factor * (random.random() - 0.5) * (population[i][j] - best_individual[j])
-                        val = best_individual[j] + step
-                        new_ind.append(max(self.lb[j], min(self.ub[j], val)))
+            # 2. Iteration Loop (Secretary Bird Hunting & Predator Evasion)
+            for t in range(1, self.max_iter + 1):
+                for i in range(self.pop_size):
+                    # Stage 1: Hunting (Phase 1: Exploration, Phase 2: Exploitation)
+                    r_rand1 = random.choice(population)
+                    r_rand2 = random.choice(population)
+                    r1 = random.random()
 
-                # Stage 2: Predator Evasion
-                if random.random() < 0.35:
-                    # Flight / Camouflage evasion
-                    r_rand = random.choice(population)
-                    c1 = random.uniform(0.5, 1.5)
-                    for j in range(self.dim):
-                        val = best_individual[j] + c1 * random.random() * (new_ind[j] - r_rand[j])
-                        new_ind[j] = max(self.lb[j], min(self.ub[j], val))
+                    new_ind = []
+                    if r1 > 0.5:
+                        # Search behavior
+                        for j in range(self.dim):
+                            step = (r_rand1[j] - r_rand2[j]) * random.uniform(0, 1)
+                            val = population[i][j] + step
+                            new_ind.append(max(self.lb[j], min(self.ub[j], val)))
+                    else:
+                        # Attack behavior
+                        exp_factor = math.exp(math.pow(t / self.max_iter, 2))
+                        for j in range(self.dim):
+                            step = exp_factor * (random.random() - 0.5) * (population[i][j] - best_individual[j])
+                            val = best_individual[j] + step
+                            new_ind.append(max(self.lb[j], min(self.ub[j], val)))
 
-                # Greedy Selection
-                f_new, m_new = self.evaluate_fitness(new_ind)
-                if f_new > fitness_list[i]:
-                    population[i] = new_ind
-                    fitness_list[i] = f_new
-                    metrics_list[i] = m_new
+                    # Stage 2: Predator Evasion
+                    if random.random() < 0.35:
+                        # Flight / Camouflage evasion
+                        r_rand = random.choice(population)
+                        c1 = random.uniform(0.5, 1.5)
+                        for j in range(self.dim):
+                            val = best_individual[j] + c1 * random.random() * (new_ind[j] - r_rand[j])
+                            new_ind[j] = max(self.lb[j], min(self.ub[j], val))
 
-                    if f_new > best_fitness:
-                        best_fitness = f_new
-                        best_individual = list(new_ind)
-                        best_metrics = m_new
+                    # Greedy Selection
+                    f_new, m_new = self.evaluate_fitness(new_ind)
+                    if f_new > fitness_list[i]:
+                        population[i] = new_ind
+                        fitness_list[i] = f_new
+                        metrics_list[i] = m_new
 
-            # ------------------------------------------
-            # Strategy 2: Lens OBL on Worst 30% Individuals
-            # ------------------------------------------
-            sorted_indices = sorted(range(self.pop_size), key=lambda k: fitness_list[k])
-            worst_k = int(self.pop_size * 0.3)
-            for idx in sorted_indices[:worst_k]:
-                opp_ind = self._lens_opposition(population[idx], t)
-                f_opp, m_opp = self.evaluate_fitness(opp_ind)
-                if f_opp > fitness_list[idx]:
-                    population[idx] = opp_ind
-                    fitness_list[idx] = f_opp
-                    metrics_list[idx] = m_opp
-                    if f_opp > best_fitness:
-                        best_fitness = f_opp
-                        best_individual = list(opp_ind)
-                        best_metrics = m_opp
+                        if f_new > best_fitness:
+                            best_fitness = f_new
+                            best_individual = list(new_ind)
+                            best_metrics = m_new
 
-            # ------------------------------------------
-            # Strategy 3: Cauchy-Gaussian Mutation on Best Individual
-            # ------------------------------------------
-            mut_best = self._cauchy_gaussian_mutation(best_individual, t)
-            f_mut, m_mut = self.evaluate_fitness(mut_best)
-            if f_mut > best_fitness:
-                best_fitness = f_mut
-                best_individual = mut_best
-                best_metrics = m_mut
+                # ------------------------------------------
+                # Strategy 2: Lens OBL on Worst 30% Individuals
+                # ------------------------------------------
+                sorted_indices = sorted(range(self.pop_size), key=lambda k: fitness_list[k])
+                worst_k = int(self.pop_size * 0.3)
+                for idx in sorted_indices[:worst_k]:
+                    opp_ind = self._lens_opposition(population[idx], t)
+                    f_opp, m_opp = self.evaluate_fitness(opp_ind)
+                    if f_opp > fitness_list[idx]:
+                        population[idx] = opp_ind
+                        fitness_list[idx] = f_opp
+                        metrics_list[idx] = m_opp
+                        if f_opp > best_fitness:
+                            best_fitness = f_opp
+                            best_individual = list(opp_ind)
+                            best_metrics = m_opp
 
-            convergence_history.append(round(best_fitness, 2))
+                # ------------------------------------------
+                # Strategy 3: Cauchy-Gaussian Mutation on Best Individual
+                # ------------------------------------------
+                mut_best = self._cauchy_gaussian_mutation(best_individual, t)
+                f_mut, m_mut = self.evaluate_fitness(mut_best)
+                if f_mut > best_fitness:
+                    best_fitness = f_mut
+                    best_individual = mut_best
+                    best_metrics = m_mut
+
+                convergence_history.append(round(best_fitness, 2))
 
         # 3. Format final optimized palette
         final_colors_rgb = self._decode_individual(best_individual)

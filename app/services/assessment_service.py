@@ -32,7 +32,7 @@ DEFAULT_SUBCRITERIOS_MAP = {
         {"id": "c4_s3", "titulo": "Estructuras modulares sin elementos sueltos o descontextualizados.", "cumple": False}
     ],
     "c5": [
-        {"id": "c5_s1", "titulo": "Contraste de color suficiente para textos según WCAG AA (mínimo 4.5:1).", "cumple": True},
+        {"id": "c5_s1", "titulo": "Contraste de color suficiente y legibilidad clara entre textos y fondos.", "cumple": True},
         {"id": "c5_s2", "titulo": "Elevación visual nítida en elementos flotantes (menús, tooltips, modales).", "cumple": True},
         {"id": "c5_s3", "titulo": "Fondo neutro que no compite con la información ni con los botones CTA.", "cumple": True}
     ]

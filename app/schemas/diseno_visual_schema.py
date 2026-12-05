@@ -101,10 +101,10 @@ class MSSBOAOptimizeRequest(BaseModel):
     base_hex: str = "#2563EB"
     harmony_type: Optional[str] = "Complementary"
     mode: Optional[str] = "light"
-    wcag_target: Optional[str] = "AA"
     population_size: Optional[int] = 30
     max_iterations: Optional[int] = 50
     seed: Optional[int] = None
+    pinned_colors: Optional[Dict[str, str]] = None
 
 class MSSBOAOptimizedColor(BaseModel):
     hex_code: str
@@ -114,12 +114,9 @@ class MSSBOAOptimizedColor(BaseModel):
     orden: int
 
 class MSSBOAAestheticMetrics(BaseModel):
-    contrast_score: float
     harmony_score: float
     diversity_score: float
     fitness_score: float
-    min_contrast: float
-    wcag_compliant: bool
     harmony_template: str
     theme_mode: str
 
@@ -138,6 +135,7 @@ class MaterialYouGenerateRequest(BaseModel):
     mode: Optional[str] = "light"  # light, dark
     contrast_level: Optional[float] = 0.0  # -1.0 to 1.0 (0.0 standard, 0.5 medium, 1.0 high)
     image_base64: Optional[str] = None  # Optional base64 encoded image to extract dominant brand color
+    pinned_colors: Optional[Dict[str, str]] = None
 
 class MaterialYouColorToken(BaseModel):
     hex_code: str
