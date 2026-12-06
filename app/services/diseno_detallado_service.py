@@ -187,39 +187,140 @@ def _build_phase3_validation_criteria(db: Session, proyecto_id: int, nodo_id: in
     return preguntas, tokens_resumen
 
 
+def _hex_to_rgb(hex_code: str):
+    h = (hex_code or "").strip().lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    if len(h) != 6:
+        return None
+    try:
+        return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+    except ValueError:
+        return None
+
+
+def _analyze_image_palette_deterministically(file_path: str, colores) -> dict:
+    """Mide colores dominantes reales de la imagen y los contrasta determinísticamente contra Fase 3."""
+    try:
+        import numpy as np
+        from PIL import Image
+
+        with Image.open(file_path) as img:
+            rgb = img.convert("RGB")
+            rgb.thumbnail((220, 220))
+            arr = np.array(rgb, dtype=np.int32).reshape(-1, 3)
+
+        # Cuantización en pasos de 16 para agrupar tonos idénticos / anti-aliasing
+        q = np.clip((arr // 16) * 16 + 8, 0, 255)
+        packed = (q[:, 0] << 16) + (q[:, 1] << 8) + q[:, 2]
+        unique_vals, counts = np.unique(packed, return_counts=True)
+        order = np.argsort(-counts)
+        total_px = float(len(arr))
+
+        dominant = []
+        chromatic_pct = 0.0
+        for val in unique_vals[order][:14]:
+            idx = int(val)
+            r, g, b = (idx >> 16) & 255, (idx >> 8) & 255, idx & 255
+            pct = float(counts[unique_vals == val][0]) / total_px * 100.0
+            sat = max(r, g, b) - min(r, g, b)
+            if sat >= 28:
+                chromatic_pct += pct
+            dominant.append({
+                "hex": f"#{r:02X}{g:02X}{b:02X}",
+                "rgb": (r, g, b),
+                "pct": round(pct, 1),
+                "is_chromatic": sat >= 28,
+            })
+
+        palette_rgb = []
+        for c in colores or []:
+            rgb_t = _hex_to_rgb(c.hex_code)
+            if rgb_t:
+                palette_rgb.append((c.hex_code.upper(), c.uso or "", rgb_t))
+
+        matched_tokens = []
+        off_palette_chromatic = []
+        if palette_rgb:
+            for d in dominant:
+                r1, g1, b1 = d["rgb"]
+                best_hex, best_uso, best_dist = None, None, 999.0
+                for p_hex, p_uso, (r2, g2, b2) in palette_rgb:
+                    dist = ((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2) ** 0.5
+                    if dist < best_dist:
+                        best_dist = dist
+                        best_hex, best_uso = p_hex, p_uso
+                if best_dist <= 62 and best_hex not in matched_tokens:
+                    matched_tokens.append(best_hex)
+                elif d["is_chromatic"] and d["pct"] >= 1.2 and best_dist > 78:
+                    off_palette_chromatic.append(f"{d['hex']} ({d['pct']}%)")
+
+        has_chromatic_palette = any(
+            rgb_t and (max(rgb_t) - min(rgb_t)) >= 28 for _, _, rgb_t in palette_rgb
+        )
+        is_grayscale_image = chromatic_pct < 1.0
+
+        return {
+            "is_grayscale_image": is_grayscale_image,
+            "has_chromatic_palette": has_chromatic_palette,
+            "matched_tokens": matched_tokens[:6],
+            "off_palette_chromatic": off_palette_chromatic[:4],
+            "dominant_summary": ", ".join(f"{d['hex']} ({d['pct']}%)" for d in dominant[:6]),
+        }
+    except Exception:
+        return {}
+
+
 async def simulate_ai_analysis(db: Session, diseno_id: int, proyecto_id: int, file_path: str, nodo_id: int = None):
+    from app.models.diseno_visual_model import ColorItem
+
     preguntas, tokens_resumen = _build_phase3_validation_criteria(db, proyecto_id, nodo_id=nodo_id)
+    colores = db.query(ColorItem).filter(ColorItem.proyecto_id == proyecto_id).order_by(ColorItem.orden).all()
+    color_report = _analyze_image_palette_deterministically(file_path, colores)
+
+    indexed_criteria = [{"id": str(i), "criterio": p} for i, p in enumerate(preguntas)]
+
+    color_report_text = ""
+    if color_report:
+        color_report_text = (
+            f"\nMEDICIÓN CROMÁTICA OBJETIVA DE LA IMAGEN (Python/RGB):\n"
+            f"- Tonos dominantes detectados: {color_report.get('dominant_summary', 'N/A')}\n"
+            f"- Escala de grises sin color: {'SÍ' if color_report.get('is_grayscale_image') else 'NO'}\n"
+            f"- Coincidencias con tokens de Fase 3: {', '.join(color_report.get('matched_tokens') or ['Ninguna'])}\n"
+            f"- Tonos cromáticos ajenos a la paleta: {', '.join(color_report.get('off_palette_chromatic') or ['Ninguno'])}\n"
+        )
 
     if has_configured_api_keys():
         try:
-            prompt = f'''Eres un auditor senior de diseño UI/UX y Design Systems.
+            prompt = f'''Eres un auditor determinista y riguroso de Design Systems UI/UX.
 Tu misión es verificar si el prototipo visual de la imagen respeta los lineamientos definidos en la Fase 3 del framework STYLE, sin introducir colores, fuentes o estilos ajenos.
 
 SISTEMA DE DISEÑO DEL PROYECTO (TOKENS OFICIALES DE FASE 3):
 {chr(10).join(tokens_resumen) if tokens_resumen else "Sistema de diseño estándar: Colores corporativos, jerarquía tipográfica 16/24px, grilla de 8px."}
+{color_report_text}
+LISTA NUMERADA DE CRITERIOS DE VALIDACIÓN:
+{json.dumps(indexed_criteria, ensure_ascii=False, indent=2)}
 
-LISTA DE CRITERIOS DE VALIDACIÓN (usa los textos exactos como clave):
-{json.dumps(preguntas, ensure_ascii=False, indent=2)}
-
-INSTRUCCIONES CLAVE DE EVALUACIÓN:
-1. La imagen adjunta ES el archivo de prototipo ya cargado por el usuario en el sistema. NUNCA generes alertas diciendo que falta cargar un archivo, que el lienzo está vacío, que no hay prototipo subido o que el cumplimiento es "0 de 0". Evalúa estrictamente los elementos gráficos visibles dentro de la imagen (colores, contrastes, tipografía, íconos, espaciado, radios, botones, tarjetas, encabezados) comparándolos contra la guía de estilos de la Fase 3.
-2. IMPORTANTE: Una pantalla específica NO está obligada a usar todos los tokens del sistema a la vez (por ejemplo, puede emplear solo algunos colores de la paleta o algunos niveles de texto). Evalúa si lo que SÍ aparece visible en pantalla corresponde a lo establecido en Fase 3 y NO usa estilos distintos o ajenos.
-3. Si la imagen es un boceto en blanco y negro o en escala de grises sin estilos de alta fidelidad de la Fase 3, marca como "rechazado" los criterios de paleta de marca/superficies correspondientes y genera una alerta clara indicando que aún usa tonos grises en lugar de la paleta oficial de Fase 3.
-4. Para cada uno de los criterios de la lista, devuelve exactamente "aprobado" o "rechazado".
-5. Identifica las discrepancias visuales reales entre los componentes de la interfaz y la guía visual (colores fuera de paleta, tipografías distintas, inconsistencias de jerarquía, espaciado o radios). Si el diseño cumple correctamente con la guía visual, devuelve "alertas": [].
-6. Devuelve ÚNICAMENTE un objeto JSON válido con la siguiente estructura:
+INSTRUCCIONES CLAVE DE EVALUACIÓN (SÉ CONSISTENTE Y DETERMINISTA):
+1. La imagen adjunta ES el archivo de prototipo ya cargado por el usuario en el sistema. NUNCA generes alertas diciendo que falta cargar un archivo, que el lienzo está vacío, que no hay prototipo subido o que el cumplimiento es "0 de 0".
+2. IMPORTANTE: Una pantalla específica NO está obligada a usar todos los tokens del sistema a la vez. Evalúa si lo que SÍ aparece visible en pantalla corresponde a lo establecido en Fase 3 y NO usa estilos distintos o ajenos.
+3. Usa la MEDICIÓN CROMÁTICA OBJETIVA anterior como base firme para los criterios de color (no inventes discrepancias de color si no hay tonos cromáticos ajenos ni contradigas la escala de grises).
+4. Si la imagen es un boceto en escala de grises y la Fase 3 define paleta cromática, marca como "rechazado" los criterios de paleta de marca/superficies correspondientes y genera una alerta clara.
+5. Para cada ID numérico ("0", "1", ...), devuelve exactamente "aprobado" o "rechazado" en el objeto "checklist".
+6. Si el diseño cumple correctamente, devuelve "alertas": [].
+7. Devuelve ÚNICAMENTE un objeto JSON válido:
 {{
   "alertas": [
     {{
       "tipo": "error|warning|info",
-      "elemento": "Nombre del componente o sección (ej: Botón 'Comprar', Barra de navegación, Título principal)",
+      "elemento": "Nombre del componente o sección",
       "mensaje": "Descripción breve y clara de la discrepancia visual observada",
       "detectado": "Valor o estilo encontrado en la imagen",
       "esperado": "Valor o token esperado según la guía visual de Fase 3"
     }}
   ],
   "checklist": {{
-    "Texto Exacto del Criterio": "aprobado|rechazado"
+    "0": "aprobado|rechazado"
   }}
 }}'''
 
@@ -227,7 +328,7 @@ INSTRUCCIONES CLAVE DE EVALUACIÓN:
                 generate_gemini_json,
                 prompt,
                 [file_path],
-                0.2,
+                0.0,
             )
 
             invalid_alert_phrases = (
@@ -253,9 +354,16 @@ INSTRUCCIONES CLAVE DE EVALUACIÓN:
                 )
                 db.add(alerta)
 
-            checklist_res = data.get("checklist", {})
-            for p in preguntas:
-                estado = checklist_res.get(p, "pendiente")
+            checklist_res = data.get("checklist", {}) or {}
+            for idx, p in enumerate(preguntas):
+                estado = checklist_res.get(str(idx)) or checklist_res.get(p) or "pendiente"
+                # Anclaje determinista si la imagen es puramente escala de grises con paleta cromática en Fase 3
+                if (
+                    color_report.get("is_grayscale_image")
+                    and color_report.get("has_chromatic_palette")
+                    and ("marca y acento" in p.lower() or "fondos, superficies" in p.lower())
+                ):
+                    estado = "rechazado"
                 if estado not in ("aprobado", "rechazado", "pendiente"):
                     estado = "pendiente"
                 check = DisenoDetalladoChecklistItem(

@@ -91,6 +91,10 @@ def _recompute_design_status(db: Session, diseno):
         DisenoDetalladoChecklistItem.diseno_archivo_id == diseno.id
     ).all()
     all_approved = len(all_items) > 0 and all(c.estado in ('aprobado', 'aceptado') for c in all_items)
+    # Respetar verificación manual previa aunque no se hayan marcado todos los criterios;
+    # promover automáticamente solo cuando se completen todos estando en revisión/pendiente.
+    if diseno.estado == EstadoDiseno.verificado:
+        return
     diseno.estado = EstadoDiseno.verificado if all_approved else EstadoDiseno.en_revision
     db.commit()
     db.refresh(diseno)
