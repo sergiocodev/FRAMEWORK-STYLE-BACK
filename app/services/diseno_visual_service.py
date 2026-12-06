@@ -1,6 +1,7 @@
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from app.models.diseno_visual_model import DisenoVisualConfig, ColorItem, TypographyItem, IconItem
+from app.models.project_model import Proyecto
 from app.schemas.diseno_visual_schema import (
     DisenoVisualConfigCreate, 
     ColorItemCreate, 
@@ -14,13 +15,42 @@ from app.schemas.diseno_visual_schema import (
 def get_config(db: Session, proyecto_id: int):
     return db.query(DisenoVisualConfig).filter(DisenoVisualConfig.proyecto_id == proyecto_id).first()
 
+_NON_NULLABLE_CONFIG_FIELDS = {
+    "fuente_principal",
+    "fuente_secundaria",
+    "estilo_iconos",
+    "libreria_iconos",
+    "grosor_iconos",
+    "escala_espaciado_base",
+    "radio_borde_base",
+    "grid_columnas",
+    "grid_gutter",
+    "escala_base",
+    "escala_ratio",
+    "baseline_grid_step",
+    "arquetipo",
+}
+
+
 def upsert_config(db: Session, config_in: DisenoVisualConfigCreate):
+    proyecto_exists = db.query(Proyecto.id).filter(Proyecto.id == config_in.proyecto_id).first()
+    if not proyecto_exists:
+        return None
+
+    payload = config_in.model_dump(exclude_unset=True)
+    # Evita sobrescribir columnas con defaults usando null explícitos desde el cliente
+    sanitized = {
+        key: value
+        for key, value in payload.items()
+        if not (key in _NON_NULLABLE_CONFIG_FIELDS and value is None)
+    }
+
     config = get_config(db, config_in.proyecto_id)
     if not config:
-        config = DisenoVisualConfig(**config_in.dict())
+        config = DisenoVisualConfig(**sanitized)
         db.add(config)
     else:
-        for var, value in config_in.dict(exclude_unset=True).items():
+        for var, value in sanitized.items():
             setattr(config, var, value)
     db.commit()
     db.refresh(config)

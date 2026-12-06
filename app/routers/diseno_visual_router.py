@@ -8,6 +8,7 @@ import json
 from app.core.database import get_db
 from app.schemas import diseno_visual_schema as schemas
 from app.services import diseno_visual_service as service
+from app.services import layout_recommendation_service
 from app.services.mssboa_optimizer import MSSBOAOptimizer
 from app.services.material_you_service import MaterialYouService
 
@@ -33,7 +34,32 @@ def get_diseno_visual_completo(proyecto_id: int, db: Session = Depends(get_db)):
 
 @router.put("/config", response_model=schemas.DisenoVisualConfigResponse)
 def update_config(config_in: schemas.DisenoVisualConfigCreate, db: Session = Depends(get_db)):
-    return service.upsert_config(db, config_in)
+    config = service.upsert_config(db, config_in)
+    if not config:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return config
+
+
+@router.get("/{proyecto_id}/layout/recomendacion", response_model=schemas.LayoutRecommendationResponse)
+def get_layout_recomendacion(
+    proyecto_id: int,
+    escala_espaciado_base: Optional[int] = None,
+    radio_borde_base: Optional[int] = None,
+    grid_columnas: Optional[int] = None,
+    grid_gutter: Optional[int] = None,
+    db: Session = Depends(get_db),
+):
+    result = layout_recommendation_service.generate_layout_recommendation(
+        db=db,
+        proyecto_id=proyecto_id,
+        escala_espaciado_base=escala_espaciado_base,
+        radio_borde_base=radio_borde_base,
+        grid_columnas=grid_columnas,
+        grid_gutter=grid_gutter,
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return result
 
 @router.post("/colores", response_model=schemas.ColorItemResponse)
 def add_color(color_in: schemas.ColorItemCreate, db: Session = Depends(get_db)):

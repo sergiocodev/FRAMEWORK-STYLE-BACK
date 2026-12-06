@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List, Dict
 
 # Config schemas
@@ -20,6 +20,10 @@ class DisenoVisualConfigBase(BaseModel):
 
 class DisenoVisualConfigCreate(DisenoVisualConfigBase):
     proyecto_id: int
+    escala_espaciado_base: Optional[int] = Field(default=8, ge=1, le=128)
+    radio_borde_base: Optional[int] = Field(default=8, ge=0, le=9999)
+    grid_columnas: Optional[int] = Field(default=12, ge=1, le=24)
+    grid_gutter: Optional[int] = Field(default=16, ge=0, le=128)
 
 class DisenoVisualConfigResponse(DisenoVisualConfigBase):
     id: int
@@ -162,5 +166,48 @@ class MaterialYouGenerateResponse(BaseModel):
     colores: List[MaterialYouColorToken]
     tokens: Optional[dict[str, str]] = None
     tonal_palettes: Optional[dict[str, dict[int, str]]] = None
+
+
+# Intelligent Layout Recommendation Schemas
+class LayoutRecommendationValues(BaseModel):
+    escala_espaciado_base: int
+    radio_borde_base: int
+    grid_columnas: int
+    grid_gutter: int
+
+
+class LayoutRecommendationAxis(BaseModel):
+    id: str
+    label: str
+    score: int
+    status: str
+    rationale: str
+
+
+class LayoutWireframeMetricsSummary(BaseModel):
+    count: int
+    avg_density: float
+    avg_uniformity: float
+    avg_simplicity: float
+
+
+class LayoutRecommendationContext(BaseModel):
+    plataforma: str
+    arquetipo: str
+    arquetipo_label: str
+    baseline_grid_step: int
+    escala_base: int
+    fuente_principal: str
+    font_category: str
+    estilo_iconos: str
+    theme_mode: str
+    wireframe_metrics: Optional[LayoutWireframeMetricsSummary] = None
+
+
+class LayoutRecommendationResponse(BaseModel):
+    recommended: LayoutRecommendationValues
+    overall_score: int
+    axes: List[LayoutRecommendationAxis]
+    context: LayoutRecommendationContext
 
 
