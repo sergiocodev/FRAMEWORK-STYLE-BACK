@@ -12,7 +12,10 @@ Métricas y calibración:
 
 import os
 import math
+import inspect
 import logging
+import threading
+from contextlib import contextmanager
 from typing import List, Dict, Any, Optional, Tuple
 from datetime import datetime
 import numpy as np
@@ -38,6 +41,51 @@ logger = logging.getLogger(__name__)
 # Pool de modelos cargados en memoria (Cache LRU/Dictionary)
 _LOADED_MODELS: Dict[str, Any] = {}
 _FAILED_MODELS = set()
+_MODEL_LOAD_LOCK = threading.Lock()
+
+
+def _silence_tf_logs() -> None:
+    """Silencia mensajes C++ y warnings de deprecación de TensorFlow/Keras al cargar modelos."""
+    os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
+    logging.getLogger("tensorflow").setLevel(logging.ERROR)
+    logging.getLogger("absl").setLevel(logging.ERROR)
+
+
+@contextmanager
+def _keras_quantization_compat():
+    """Descarta quantization_config=None al cargar modelos Keras >= 3.8 en Keras 3.6."""
+    patched = []
+    try:
+        from keras.src.ops.operation import Operation
+        from keras.src.layers.layer import Layer
+
+        layer_supports_quant = "quantization_config" in inspect.signature(Layer.__init__).parameters
+        if layer_supports_quant:
+            yield
+            return
+
+        orig_func = Operation.from_config.__func__
+
+        @classmethod
+        def _compat_from_config(cls, config):
+            if isinstance(config, dict) and config.get("quantization_config", "__missing__") is None:
+                try:
+                    if "quantization_config" not in inspect.signature(cls.__init__).parameters:
+                        config = dict(config)
+                        config.pop("quantization_config", None)
+                except Exception:
+                    pass
+            return orig_func(cls, config)
+
+        Operation.from_config = _compat_from_config
+        patched.append((Operation, orig_func))
+    except Exception:
+        pass
+    try:
+        yield
+    finally:
+        for cls_obj, orig_func in patched:
+            cls_obj.from_config = classmethod(orig_func)
 
 # Metadatos conocidos de modelos para UI enriquecida
 _MODEL_CATALOG_METADATA = {
@@ -78,7 +126,9 @@ def _load_calista_comparison_based(model_path: str):
     y carga los pesos serializados en calista_comparison_based.h5.
     """
     import h5py
+    _silence_tf_logs()
     import tensorflow as tf
+    tf.get_logger().setLevel("ERROR")
     from keras import layers, models
 
     inp = layers.Input(shape=(192, 256, 3), name='im_data')
@@ -231,23 +281,29 @@ def _get_model(modelo_id: Optional[str] = None) -> Tuple[Optional[Any], str]:
         "pearson_r": lambda y_true, y_pred: 0.0
     }
 
-    try:
-        import keras
-        model = keras.models.load_model(model_path, compile=False, custom_objects=custom_objs)
-        _LOADED_MODELS[target_id] = model
-        logger.info(f"[Calista] Modelo {target_id} cargado exitosamente en memoria con Keras (compile=False).")
-        return model, target_id
-    except Exception as e1:
+    with _MODEL_LOAD_LOCK, _keras_quantization_compat():
+        if target_id in _LOADED_MODELS:
+            return _LOADED_MODELS[target_id], target_id
+        _silence_tf_logs()
         try:
+            import keras
             import tensorflow as tf
-            model = tf.keras.models.load_model(model_path, compile=False, custom_objects=custom_objs)
+            tf.get_logger().setLevel("ERROR")
+            model = keras.models.load_model(model_path, compile=False, custom_objects=custom_objs)
             _LOADED_MODELS[target_id] = model
-            logger.info(f"[Calista] Modelo {target_id} cargado exitosamente en memoria con TensorFlow.keras (compile=False).")
+            logger.info(f"[Calista] Modelo {target_id} cargado exitosamente en memoria con Keras (compile=False).")
             return model, target_id
-        except Exception as e2:
-            logger.error(f"[Calista] Error al cargar {target_id}: {e1} / {e2}")
-            _FAILED_MODELS.add(target_id)
-            return None, target_id
+        except Exception as e1:
+            try:
+                import tensorflow as tf
+                model = tf.keras.models.load_model(model_path, compile=False, custom_objects=custom_objs)
+                _LOADED_MODELS[target_id] = model
+                logger.info(f"[Calista] Modelo {target_id} cargado exitosamente en memoria con TensorFlow.keras (compile=False).")
+                return model, target_id
+            except Exception as e2:
+                logger.error(f"[Calista] Error al cargar {target_id}: {e1} / {e2}")
+                _FAILED_MODELS.add(target_id)
+                return None, target_id
 
 
 def _preprocesar_imagen(

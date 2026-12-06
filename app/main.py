@@ -1,4 +1,10 @@
 import os
+import logging
+
+# Silenciar avisos informativos/warnings nativos de TensorFlow antes de su carga
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
+logging.getLogger("tensorflow").setLevel(logging.ERROR)
+
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
