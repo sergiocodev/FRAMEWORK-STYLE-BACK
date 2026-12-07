@@ -183,71 +183,40 @@ def _load_calista_comparison_based(model_path: str):
 
 def listar_modelos_calista() -> List[CalistaModeloInfo]:
     """
-    Escanea la carpeta app/ml_models y devuelve los modelos disponibles con sus metadatos.
+    Retorna el modelo oficial activo de Calista (calista_comparison_based.h5, Delitzas et al., 2023).
     """
     current_dir = os.path.dirname(os.path.abspath(__file__))
     ml_models_dir = os.path.join(current_dir, "..", "ml_models")
     if not os.path.exists(ml_models_dir):
         return []
 
-    archivos = [f for f in os.listdir(ml_models_dir) if os.path.isfile(os.path.join(ml_models_dir, f))]
-    modelos_info: List[CalistaModeloInfo] = []
+    target = "calista_comparison_based.h5"
+    target_path = os.path.join(ml_models_dir, target)
+    if os.path.isfile(target_path):
+        meta = _MODEL_CATALOG_METADATA[target]
+        return [CalistaModeloInfo(
+            id=target,
+            nombre=meta["nombre"],
+            arquitectura=meta["arquitectura"],
+            descripcion=meta["descripcion"],
+            es_recomendado=True,
+            es_valido=True,
+            parametros=meta.get("parametros")
+        )]
 
-    for f in archivos:
-        if not (f.endswith(".keras") or f.endswith(".h5")):
-            continue
-
-        meta = _MODEL_CATALOG_METADATA.get(f)
-        if meta:
-            modelos_info.append(CalistaModeloInfo(
-                id=f,
-                nombre=meta["nombre"],
-                arquitectura=meta["arquitectura"],
-                descripcion=meta["descripcion"],
-                es_recomendado=meta["es_recomendado"],
-                es_valido=True,
-                parametros=meta.get("parametros")
-            ))
-        else:
-            # Modelo nuevo detectado automáticamente
-            es_mobilenet = "mobilenet" in f.lower()
-            es_h5_mob = es_mobilenet and f.endswith(".h5")
-            modelos_info.append(CalistaModeloInfo(
-                id=f,
-                nombre=f"Modelo Personalizado ({f})",
-                arquitectura="MobileNetV3" if es_mobilenet else "Red Neuronal",
-                descripcion="Modelo detectado en la carpeta app/ml_models." if not es_h5_mob else "Incompatible en Keras 3.",
-                es_recomendado=es_mobilenet and not es_h5_mob,
-                es_valido=not es_h5_mob,
-                parametros=None
-            ))
-
-    # Ordenar: primero los recomendados, luego los demás válidos
-    modelos_info.sort(key=lambda m: (not m.es_recomendado, not m.es_valido, m.nombre))
-    return modelos_info
+    return []
 
 
 def _get_model(modelo_id: Optional[str] = None) -> Tuple[Optional[Any], str]:
     """
-    Carga o recupera de caché el modelo Keras solicitado.
+    Carga o recupera de caché el modelo oficial Calista Comparison-Based.
     Devuelve la tupla (modelo_keras, id_modelo_activo).
     """
     global _LOADED_MODELS, _FAILED_MODELS
 
     current_dir = os.path.dirname(os.path.abspath(__file__))
     ml_models_dir = os.path.join(current_dir, "..", "ml_models")
-
-    # 1. Determinar el archivo objetivo
-    disponibles = listar_modelos_calista()
-    validos = [m.id for m in disponibles if m.es_valido]
-
-    target_id = None
-    if modelo_id and modelo_id in validos:
-        target_id = modelo_id
-    elif validos:
-        target_id = validos[0]  # El primero ya está ordenado por recomendación
-    else:
-        target_id = "calista_mobilenet_v3.keras"
+    target_id = "calista_comparison_based.h5"
 
     # 2. Verificar caché en memoria
     if target_id in _LOADED_MODELS:
@@ -504,46 +473,37 @@ def evaluar_pantalla_individual(
     categoria, color_hex, diagnostico, aprobado = _clasificar_semaforo(score_estetico)
     porcentaje = round(((score_estetico - 1.0) / (7.0 - 1.0)) * 100.0, 1)
 
-    # 4. Dimensiones perceptuales
-    balance, armonia, complejidad = _evaluar_dimensiones_perceptuales(pil_img, score_estetico)
-
+    # 4. Dimensiones (Delitzas et al., 2023 solo predice el score estético escalar 1-7)
     dimensiones = CalistaDimensiones(
         score_estetico=score_estetico,
         categoria=categoria,
         color_hex=color_hex,
         porcentaje=porcentaje,
-        balance_visual=balance,
-        armonia_color=armonia,
-        complejidad_espacio=complejidad
+        balance_visual=None,
+        armonia_color=None,
+        complejidad_espacio=None
     )
 
-    # 5. Recomendaciones y Hallazgo Sugerido
+    # 5. Hallazgo objetivo basado únicamente en el score predicho por el modelo
     recomendaciones = []
     hallazgo_sugerido = None
 
     if categoria == "Baja":
-        recomendaciones.append("Reestructurar la distribución espacial para recuperar el centro de masa visual.")
-        recomendaciones.append("Reducir la saturación de elementos dispersos y aumentar el margen de respiro.")
         hallazgo_sugerido = CalistaHallazgoSugerido(
-            problema=f"Valoración estética Calista deficiente ({score_estetico}/7.00) en la pantalla '{nombre_pantalla}'. La composición presenta bajo atractivo visual percibido.",
+            problema=f"Valoración estética Calista Baja ({score_estetico}/7.00) en '{nombre_pantalla}'.",
             severidad="mayor",
             fase_origen=4,
             fase_origen_nombre="Diseño Detallado (Modelo Calista)",
-            sugerencia="Incrementar espacios negativos (padding) y consolidar la paleta de color hacia una tríada armónica balanceada."
+            sugerencia=""
         )
     elif categoria == "Media":
-        recomendaciones.append("Ajustar márgenes entre componentes para afianzar la jerarquía visual.")
-        recomendaciones.append("Verificar que los botones primarios tengan mayor contraste respecto al fondo.")
         hallazgo_sugerido = CalistaHallazgoSugerido(
-            problema=f"Calificación estética intermedia ({score_estetico}/7.00) en '{nombre_pantalla}'. Admite optimizaciones de contraste.",
+            problema=f"Valoración estética Calista Media ({score_estetico}/7.00) en '{nombre_pantalla}'.",
             severidad="menor",
             fase_origen=4,
             fase_origen_nombre="Diseño Detallado (Modelo Calista)",
-            sugerencia="Mejorar la definición de bloques de información y acentuar llamadas a la acción."
+            sugerencia=""
         )
-    else:
-        recomendaciones.append("La pantalla cumple plenamente con los cánones de armonía, simetría y legibilidad del modelo Calista.")
-        recomendaciones.append("Mantener este patrón de diseño para los componentes derivados en siguientes fases.")
 
     return CalistaPantallaResult(
         pantalla_id=pantalla_id,

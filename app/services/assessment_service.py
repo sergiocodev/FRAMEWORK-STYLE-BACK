@@ -12,17 +12,17 @@ from typing import Optional, List, Dict, Any
 
 DEFAULT_SUBCRITERIOS_MAP = {
     "c1": [
-        {"id": "c1_s1", "titulo": "Espaciado consistente de 8pt grid entre controles y etiquetas.", "cumple": True},
-        {"id": "c1_s2", "titulo": "Agrupación visual clara de inputs y sus textos de ayuda o validación.", "cumple": True},
-        {"id": "c1_s3", "titulo": "Separación nítida (al menos doble margen) entre bloques temáticos distintos.", "cumple": True}
+        {"id": "c1_s1", "titulo": "Espaciado consistente de 8pt grid entre controles y etiquetas.", "cumple": False},
+        {"id": "c1_s2", "titulo": "Agrupación visual clara de inputs y sus textos de ayuda o validación.", "cumple": False},
+        {"id": "c1_s3", "titulo": "Separación nítida (al menos doble margen) entre bloques temáticos distintos.", "cumple": False}
     ],
     "c2": [
-        {"id": "c2_s1", "titulo": "Botones con misma jerarquía comparten color, radio de esquina y tamaño.", "cumple": True},
-        {"id": "c2_s2", "titulo": "Tipografías consistentes para títulos y subtítulos del mismo nivel.", "cumple": True},
-        {"id": "c2_s3", "titulo": "Iconografía con estilo gráfico unificado (sin mezclar lineal y relleno).", "cumple": True}
+        {"id": "c2_s1", "titulo": "Botones con misma jerarquía comparten color, radio de esquina y tamaño.", "cumple": False},
+        {"id": "c2_s2", "titulo": "Tipografías consistentes para títulos y subtítulos del mismo nivel.", "cumple": False},
+        {"id": "c2_s3", "titulo": "Iconografía con estilo gráfico unificado (sin mezclar lineal y relleno).", "cumple": False}
     ],
     "c3": [
-        {"id": "c3_s1", "titulo": "Flujo de lectura visual alineado a patrones naturales (Z o F).", "cumple": True},
+        {"id": "c3_s1", "titulo": "Flujo de lectura visual alineado a patrones naturales (Z o F).", "cumple": False},
         {"id": "c3_s2", "titulo": "Secuencia ordenada y progresiva en formularios o embudos de acción.", "cumple": False},
         {"id": "c3_s3", "titulo": "Guías visuales o flechas claras para scroll, paginación y carruseles.", "cumple": False}
     ],
@@ -32,9 +32,9 @@ DEFAULT_SUBCRITERIOS_MAP = {
         {"id": "c4_s3", "titulo": "Estructuras modulares sin elementos sueltos o descontextualizados.", "cumple": False}
     ],
     "c5": [
-        {"id": "c5_s1", "titulo": "Contraste de color suficiente y legibilidad clara entre textos y fondos.", "cumple": True},
-        {"id": "c5_s2", "titulo": "Elevación visual nítida en elementos flotantes (menús, tooltips, modales).", "cumple": True},
-        {"id": "c5_s3", "titulo": "Fondo neutro que no compite con la información ni con los botones CTA.", "cumple": True}
+        {"id": "c5_s1", "titulo": "Contraste de color suficiente y legibilidad clara entre textos y fondos.", "cumple": False},
+        {"id": "c5_s2", "titulo": "Elevación visual nítida en elementos flotantes (menús, tooltips, modales).", "cumple": False},
+        {"id": "c5_s3", "titulo": "Fondo neutro que no compite con la información ni con los botones CTA.", "cumple": False}
     ]
 }
 
@@ -43,9 +43,9 @@ DEFAULT_CHECKLIST = [
         "id": "c1",
         "titulo": "Proximidad",
         "descripcion": "Los elementos relacionados se agrupan visualmente y se separan de los no vinculados.",
-        "cumple": True,
-        "estado": "cumple",
-        "observacion": "Buen agrupamiento de controles y etiquetas en tarjetas principales.",
+        "cumple": False,
+        "estado": "pendiente",
+        "observacion": "",
         "evaluado_por_ia": False,
         "pantalla_id": None,
         "pantalla_nombre": None,
@@ -55,9 +55,9 @@ DEFAULT_CHECKLIST = [
         "id": "c2",
         "titulo": "Similitud",
         "descripcion": "Los elementos similares en función comparten estilo visual, color y forma.",
-        "cumple": True,
-        "estado": "cumple",
-        "observacion": "Estilos y paleta coherentes en botones primarios y títulos.",
+        "cumple": False,
+        "estado": "pendiente",
+        "observacion": "",
         "evaluado_por_ia": False,
         "pantalla_id": None,
         "pantalla_nombre": None,
@@ -68,8 +68,8 @@ DEFAULT_CHECKLIST = [
         "titulo": "Continuidad",
         "descripcion": "El ojo sigue un flujo visual natural y secuencial sin interrupciones.",
         "cumple": False,
-        "estado": "parcial",
-        "observacion": "Flujo de lectura adecuado aunque faltan indicadores visuales en pasos secundarios.",
+        "estado": "pendiente",
+        "observacion": "",
         "evaluado_por_ia": False,
         "pantalla_id": None,
         "pantalla_nombre": None,
@@ -80,8 +80,8 @@ DEFAULT_CHECKLIST = [
         "titulo": "Cierre",
         "descripcion": "La información se percibe como una forma completa y contenida.",
         "cumple": False,
-        "estado": "no_cumple",
-        "observacion": "Modales y secciones secundarias carecen de delimitación de fondo clara.",
+        "estado": "pendiente",
+        "observacion": "",
         "evaluado_por_ia": False,
         "pantalla_id": None,
         "pantalla_nombre": None,
@@ -91,9 +91,9 @@ DEFAULT_CHECKLIST = [
         "id": "c5",
         "titulo": "Figura - Fondo",
         "descripcion": "Se distingue claramente el contenido interactivo del fondo.",
-        "cumple": True,
-        "estado": "cumple",
-        "observacion": "Contraste satisfactorio que cumple criterios de legibilidad.",
+        "cumple": False,
+        "estado": "pendiente",
+        "observacion": "",
         "evaluado_por_ia": False,
         "pantalla_id": None,
         "pantalla_nombre": None,
@@ -111,25 +111,25 @@ DEFAULT_REACTIVOS_MAP = {
 DEFAULT_VISAWI = [
     {
         "dimension": "Simplicidad",
-        "puntaje": 5.8,
+        "puntaje": 0.0,
         "target": 6.0,
         "reactivo": "Evaluación de la facilidad de uso y la ausencia de elementos innecesarios que puedan distraer al usuario."
     },
     {
         "dimension": "Claridad",
-        "puntaje": 6.1,
+        "puntaje": 0.0,
         "target": 6.0,
         "reactivo": "Evaluación del grado en el que el diseño es claro y comprensible."
     },
     {
         "dimension": "Diversidad",
-        "puntaje": 5.2,
+        "puntaje": 0.0,
         "target": 5.5,
         "reactivo": "Evaluación de la variedad y dinamismo en el diseño que mantienen el interés del usuario."
     },
     {
         "dimension": "Armonía",
-        "puntaje": 5.9,
+        "puntaje": 0.0,
         "target": 6.0,
         "reactivo": "Evaluación de la cohesión y coherencia de los elementos visuales."
     }
@@ -158,18 +158,18 @@ DEFAULT_VISAWI_ITEMS = [
 ]
 
 DEFAULT_JUSTIFICACIONES = [
-    "Principios de Gestalt cumplidos: 3 cumplidos y 1 con observaciones de 5 evaluados.",
-    "Resultados del cuestionario VisAWI con puntuación promedio de 5.8/7.0.",
-    "Atención: Existen 1 hallazgo(s) crítico(s) pendientes de resolución."
+    "Evaluación pendiente: completa la Revisión Heurística Gestalt, las encuestas VisAWI o las evaluaciones computacionales (TDA / Calista)."
 ]
 
-DEFAULT_HALLAZGOS = [
-    {"problema": "El botón principal no destaca suficientemente.", "severidad": "mayor", "fase_origen": 3, "fase_origen_nombre": "Diseño Visual"},
-    {"problema": "La jerarquía de títulos genera confusión en la lectura.", "severidad": "critico", "fase_origen": 2, "fase_origen_nombre": "Diseño Conceptual"},
-    {"problema": "Espaciado entre secciones inconsistente.", "severidad": "menor", "fase_origen": 4, "fase_origen_nombre": "Diseño Detallado"},
-    {"problema": "Iconos con estilo mixto (lineal y relleno).", "severidad": "mayor", "fase_origen": 3, "fase_origen_nombre": "Diseño Visual"},
-    {"problema": "Texto secundario con bajo contraste.", "severidad": "menor", "fase_origen": 4, "fase_origen_nombre": "Diseño Detallado"}
-]
+DEFAULT_HALLAZGOS = []
+
+_LEGACY_FAKE_HALLAZGOS = {
+    "El botón principal no destaca suficientemente.",
+    "La jerarquía de títulos genera confusión en la lectura.",
+    "Espaciado entre secciones inconsistente.",
+    "Iconos con estilo mixto (lineal y relleno).",
+    "Texto secundario con bajo contraste.",
+}
 
 def calcular_metricas_globales(evaluacion: EvaluacionEstetica) -> dict:
     """
@@ -199,6 +199,8 @@ def calcular_metricas_globales(evaluacion: EvaluacionEstetica) -> dict:
             elif estado == "no_cumple":
                 no_cumple_gestalt += 1
                 puntos_gestalt += 0.0
+            elif estado == "pendiente":
+                puntos_gestalt += 0.0
             else:
                 if item.get("cumple") is True:
                     cumplidos_gestalt += 1
@@ -208,14 +210,14 @@ def calcular_metricas_globales(evaluacion: EvaluacionEstetica) -> dict:
                     puntos_gestalt += 0.0
         gestalt_pct = (puntos_gestalt / total_gestalt) * 100.0
     else:
-        gestalt_pct = 70.0
+        gestalt_pct = 0.0
 
     # 2. VisAWI (0 - 100) en escala Likert 1 a 7 (Moshagen & Thielsch)
     visawi = evaluacion.visawi_metricas or []
     if visawi:
         promedio_visawi = sum(float(m.get("puntaje", 0)) for m in visawi if isinstance(m, dict)) / len(visawi)
     else:
-        promedio_visawi = 5.0
+        promedio_visawi = 0.0
     visawi_pct = min(100.0, max(0.0, (promedio_visawi / 7.0) * 100))
 
     # 3. Hallazgos (0 - 100)
@@ -269,7 +271,12 @@ def recalcular_justificaciones(evaluacion: EvaluacionEstetica) -> List[str]:
     # Gestalt
     if metricas["gestalt_total"] > 0:
         parciales = metricas.get("gestalt_parciales", 0)
-        if parciales > 0:
+        evaluados = metricas["gestalt_cumplidos"] + parciales + metricas.get("gestalt_no_cumple", 0)
+        if evaluados == 0:
+            justificaciones.append(
+                f"Principios de Gestalt: 0 de {metricas['gestalt_total']} principios evaluados (pendiente de revisión)."
+            )
+        elif parciales > 0:
             justificaciones.append(
                 f"Principios de Gestalt: {metricas['gestalt_cumplidos']} cumplidos y {parciales} con observaciones de {metricas['gestalt_total']} evaluados."
             )
@@ -279,21 +286,32 @@ def recalcular_justificaciones(evaluacion: EvaluacionEstetica) -> List[str]:
             )
     
     # VisAWI (Escala 1 a 7 oficial de VISAWIdev.xlsx)
-    justificaciones.append(f"Índice de Percepción Estética VisAWI: {metricas['promedio_visawi']}/7.0.")
-
-    # Score Global
-    justificaciones.append(f"Índice Global de Madurez Estética: {metricas['score_estetico']}/100 ({metricas['nivel_madurez']}).")
+    if metricas["promedio_visawi"] > 0:
+        justificaciones.append(f"Índice de Percepción Estética VisAWI: {metricas['promedio_visawi']}/7.0.")
+    else:
+        justificaciones.append("Índice de Percepción Estética VisAWI: Sin encuestas registradas aún.")
 
     # Hallazgos críticos
     criticos = metricas["criticos_pendientes"]
+    sin_evaluaciones = (
+        metricas["promedio_visawi"] == 0
+        and metricas["gestalt_cumplidos"] == 0
+        and metricas.get("gestalt_parciales", 0) == 0
+        and metricas.get("gestalt_no_cumple", 0) == 0
+        and len(evaluacion.hallazgos or []) == 0
+    )
     if criticos > 0:
-        justificaciones.append(f"Alerta Crítica: Existen {criticos} hallazgo(s) crítico(s) de alta fidelidad pendientes de resolución.")
+        justificaciones.append(f"Alerta Crítica: Existen {criticos} hallazgo(s) crítico(s) pendientes de resolución.")
         evaluacion.conclusion_estado = "Requiere Ajustes"
-        evaluacion.conclusion_texto = f"Se detectaron {criticos} hallazgo(s) crítico(s) pendientes de resolver antes de la aprobación."
+        evaluacion.conclusion_texto = f"Se detectaron {criticos} hallazgo(s) crítico(s) pendientes de resolver antes de finalizar."
+    elif sin_evaluaciones:
+        justificaciones.append("Evaluación inicializada sin hallazgos registrados. Ejecuta los métodos de evaluación para generar evidencia.")
+        evaluacion.conclusion_estado = "Pendiente"
+        evaluacion.conclusion_texto = "Aún no se han registrado evaluaciones ni hallazgos en esta fase."
     else:
-        justificaciones.append("Control de Calidad: No se identifican hallazgos críticos bloqueantes para la experiencia visual.")
-        evaluacion.conclusion_estado = "Aprobado"
-        evaluacion.conclusion_texto = f"La interfaz cumple con los estándares estéticos ({metricas['nivel_madurez']})."
+        justificaciones.append("Control de Calidad: No se identifican hallazgos críticos bloqueantes para el cierre.")
+        evaluacion.conclusion_estado = "Listo para Cierre"
+        evaluacion.conclusion_texto = "Las evaluaciones registradas no presentan hallazgos críticos pendientes."
 
     evaluacion.justificaciones = justificaciones
     flag_modified(evaluacion, "justificaciones")
@@ -412,23 +430,24 @@ def normalizar_visawi(visawi_raw) -> List[dict]:
         dim_raw = str(item.get("dimension", "")).strip()
         dim_norm = DIMENSION_MAPPING.get(dim_raw, dim_raw)
         try:
-            puntaje = float(item.get("puntaje", 5.5))
+            puntaje = float(item.get("puntaje", 0.0))
         except (ValueError, TypeError):
-            puntaje = 5.5
+            puntaje = 0.0
         try:
             target = float(item.get("target", 6.0))
         except (ValueError, TypeError):
             target = 6.0
 
-        if escala_5:
+        if escala_5 and puntaje > 0:
             # Conversión de escala 1-5 a escala 1-7
             puntaje = round(1.0 + (puntaje - 1.0) * (6.0 / 4.0), 1)
             target = round(1.0 + (target - 1.0) * (6.0 / 4.0), 1)
 
         reactivo = DEFAULT_REACTIVOS_MAP.get(dim_norm, item.get("reactivo") or "Evaluación psicométrica del principio.")
+        puntaje_norm = 0.0 if puntaje <= 0 else round(min(7.0, max(1.0, puntaje)), 1)
         dimensiones_procesadas[dim_norm] = {
             "dimension": dim_norm,
-            "puntaje": round(min(7.0, max(1.0, puntaje)), 1),
+            "puntaje": puntaje_norm,
             "target": round(min(7.0, max(1.0, target)), 1),
             "reactivo": reactivo
         }
@@ -584,30 +603,16 @@ def get_or_create_evaluacion(db: Session, proyecto_id: int) -> EvaluacionEstetic
             encuesta_url=f"https://style-eval.com/survey/proj-{proyecto_id}",
             total_respuestas=30,
             respuestas_completadas=0,
-            conclusion_estado="Requiere Ajustes",
-            conclusion_texto="Se detectaron 1 hallazgo(s) crítico(s) pendientes de resolver antes de la aprobación.",
-            checklist=DEFAULT_CHECKLIST,
-            visawi_metricas=DEFAULT_VISAWI,
-            justificaciones=DEFAULT_JUSTIFICACIONES
+            conclusion_estado="Pendiente",
+            conclusion_texto="Aún no se han registrado evaluaciones ni hallazgos en esta fase.",
+            checklist=[dict(x) for x in DEFAULT_CHECKLIST],
+            visawi_metricas=[dict(x) for x in DEFAULT_VISAWI],
+            justificaciones=list(DEFAULT_JUSTIFICACIONES)
         )
         db.add(evaluacion)
         db.commit()
         db.refresh(evaluacion)
 
-        # Crear hallazgos iniciales
-        for h in DEFAULT_HALLAZGOS:
-            hallazgo = EvaluacionHallazgo(
-                evaluacion_id=evaluacion.id,
-                problema=h["problema"],
-                severidad=h["severidad"],
-                fase_origen=h["fase_origen"],
-                fase_origen_nombre=h["fase_origen_nombre"]
-            )
-            db.add(hallazgo)
-        db.commit()
-        db.refresh(evaluacion)
-
-        # Recalcular por si acaso
         recalcular_justificaciones(evaluacion)
         db.commit()
         db.refresh(evaluacion)
@@ -650,7 +655,33 @@ def get_or_create_evaluacion(db: Session, proyecto_id: int) -> EvaluacionEstetic
             if needs_visawi_norm:
                 evaluacion.visawi_metricas = normalizar_visawi(evaluacion.visawi_metricas)
                 flag_modified(evaluacion, "visawi_metricas")
-                recalcular_justificaciones(evaluacion)
+                changed = True
+            elif isinstance(evaluacion.visawi_metricas, list):
+                puntajes_actuales = [round(float(m.get("puntaje", 0)), 1) for m in evaluacion.visawi_metricas if isinstance(m, dict)]
+                if puntajes_actuales == [5.8, 6.1, 5.2, 5.9]:
+                    evaluacion.visawi_metricas = [dict(x) for x in DEFAULT_VISAWI]
+                    flag_modified(evaluacion, "visawi_metricas")
+                    changed = True
+
+        # Limpiar checklist pre-llenado ficticio si coincide exactamente con la plantilla antigua sin editar
+        if isinstance(evaluacion.checklist, list) and len(evaluacion.checklist) == 5:
+            obs_map = {str(it.get("id")): it.get("observacion", "") for it in evaluacion.checklist if isinstance(it, dict)}
+            if (
+                obs_map.get("c1") == "Buen agrupamiento de controles y etiquetas en tarjetas principales."
+                and obs_map.get("c4") == "Modales y secciones secundarias carecen de delimitación de fondo clara."
+            ):
+                evaluacion.checklist = [dict(x) for x in DEFAULT_CHECKLIST]
+                flag_modified(evaluacion, "checklist")
+                changed = True
+
+        # Limpiar hallazgos ficticios antiguos si ninguno fue resuelto ni editado manualmente
+        if evaluacion.hallazgos:
+            problemas_actuales = {h.problema for h in evaluacion.hallazgos}
+            todos_sin_resolver = all(not h.resuelto for h in evaluacion.hallazgos)
+            if todos_sin_resolver and problemas_actuales.issubset(_LEGACY_FAKE_HALLAZGOS):
+                for h_fake in list(evaluacion.hallazgos):
+                    db.delete(h_fake)
+                db.flush()
                 changed = True
 
         if isinstance(evaluacion.justificaciones, dict):
@@ -659,6 +690,7 @@ def get_or_create_evaluacion(db: Session, proyecto_id: int) -> EvaluacionEstetic
             changed = True
         
         if changed:
+            recalcular_justificaciones(evaluacion)
             db.commit()
             db.refresh(evaluacion)
 

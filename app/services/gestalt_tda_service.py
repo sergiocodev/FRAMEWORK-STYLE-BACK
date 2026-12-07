@@ -514,7 +514,7 @@ def ejecutar_tda_gestalt_sobre_pantalla(
     else:
         nivel_cohesion = "Conflicto Topológico / Caos Visual"
 
-    # Construir Diagnósticos Heurísticos
+    # Construir Diagnósticos Heurísticos (estrictamente métricas de Chen et al., 2025 sin recomendaciones redactadas)
     heuristics = [
         HeuristicScore(
             id="c1",
@@ -523,7 +523,7 @@ def ejecutar_tda_gestalt_sobre_pantalla(
             estado=estado_proximidad,
             silhouette=sil_0pd,
             diagnostico=f"Se identificaron {num_clusters} componentes espaciales conexas a escala epsilon={eps_0pd} con Silhouette S={sil_0pd}.",
-            recomendacion="Consolidar el espaciado de 8pt grid para aislar con mayor nitidez bloques de interacción dispares." if estado_proximidad != "cumple" else "Distribución espacial balanceada y libre de ambigüedad."
+            recomendacion=""
         ),
         HeuristicScore(
             id="c2",
@@ -532,7 +532,7 @@ def ejecutar_tda_gestalt_sobre_pantalla(
             estado=estado_similitud,
             silhouette=sil_attr,
             diagnostico=f"Coherencia estilística y de color evaluada en R^4 con Silhouette aumentado S={sil_attr}.",
-            recomendacion="Unificar colores de fondo y jerarquía de tamaños entre controles que desempeñan la misma función." if estado_similitud != "cumple" else "Alta coherencia morfológica y cromática en los componentes."
+            recomendacion=""
         ),
         HeuristicScore(
             id="c3",
@@ -541,7 +541,7 @@ def ejecutar_tda_gestalt_sobre_pantalla(
             estado=estado_continuidad,
             silhouette=round(ratio_continuation, 2),
             diagnostico=f"{int(ratio_continuation * 100)}% de los vectores directores presentan desviación angular theta <= 25°.",
-            recomendacion="Alinear vertical u horizontalmente los campos de formulario y botones de acción secundaria." if estado_continuidad != "cumple" else "Flujo de lectura visual suave y continuo sin interrupciones."
+            recomendacion=""
         ),
         HeuristicScore(
             id="c4",
@@ -550,7 +550,7 @@ def ejecutar_tda_gestalt_sobre_pantalla(
             estado=estado_cierre,
             silhouette=sil_1pd,
             diagnostico=f"{num_lazos_sig} ciclos topológicos (H1) cerrados detectados en la estructura.",
-            recomendacion="Incorporar bordes perceptibles (#E2E8F0) o sombras de elevación para cerrar visualmente las tarjetas y modales." if estado_cierre != "cumple" else "Contenedores con delimitación visual cerrada y autónoma."
+            recomendacion=""
         ),
         HeuristicScore(
             id="c5",
@@ -559,7 +559,7 @@ def ejecutar_tda_gestalt_sobre_pantalla(
             estado=estado_pragnanz,
             silhouette=round(ratio_pragnanz, 2),
             diagnostico=f"{int(ratio_pragnanz * 100)}% de la persistencia se concentra en las formas dominantes (Principio de Prägnanz).",
-            recomendacion="Aumentar el contraste de las acciones principales contra el fondo para disipar elementos de distracción." if estado_pragnanz != "cumple" else "Excelente contraste figura-fondo y pregnancia visual."
+            recomendacion=""
         )
     ]
 
@@ -574,12 +574,12 @@ def ejecutar_tda_gestalt_sobre_pantalla(
             severidad="mayor" if abs(sil_0pd - sil_attr) > 0.35 else "menor"
         ))
 
-    # Hallazgos sugeridos para la Matriz
+    # Hallazgos sugeridos para la Matriz (solo métricas objetivas del análisis TDA)
     hallazgos_sugeridos: List[HallazgoSugerido] = []
     for h in heuristics:
         if h.score < 75.0:
             hallazgos_sugeridos.append(HallazgoSugerido(
-                problema=f"[{nombre_pantalla}] Defecto de {h.nombre} (TDA Score: {h.score}%): {h.recomendacion}",
+                problema=f"[{nombre_pantalla}] {h.nombre} (TDA Score: {h.score}%): {h.diagnostico}",
                 severidad="critico" if h.score < 55.0 else ("mayor" if h.score < 70.0 else "menor"),
                 fase_origen=4,
                 fase_origen_nombre="Auditoría Topológica Gestalt",
