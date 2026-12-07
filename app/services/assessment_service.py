@@ -137,24 +137,24 @@ DEFAULT_VISAWI = [
 
 # 18 Reactivos psicométricos oficiales de Moshagen & Thielsch extraídos de VISAWIdev.xlsx
 DEFAULT_VISAWI_ITEMS = [
-    {"id": 1, "dimension": "Simplicidad", "pregunta": "¿Sientes que la pantalla está sobrecargada o tiene demasiados elementos juntos?", "inverso": True},
-    {"id": 2, "dimension": "Simplicidad", "pregunta": "¿Es fácil entender cómo está organizada la interfaz a simple vista?", "inverso": False},
-    {"id": 3, "dimension": "Simplicidad", "pregunta": "¿Los elementos de la pantalla se ven bien ordenados y con una estructura clara?", "inverso": False},
-    {"id": 4, "dimension": "Simplicidad", "pregunta": "¿La interfaz se percibe desarticulada o con partes que parecen puestas al azar?", "inverso": True},
-    {"id": 5, "dimension": "Simplicidad", "pregunta": "¿Sientes que todos los elementos visuales guardan coherencia y encajan bien entre sí?", "inverso": False},
-    {"id": 6, "dimension": "Claridad", "pregunta": "¿El diseño de la interfaz transmite una apariencia profesional?", "inverso": False},
-    {"id": 7, "dimension": "Claridad", "pregunta": "¿El diseño visual se siente anticuado o desactualizado?", "inverso": True},
-    {"id": 8, "dimension": "Claridad", "pregunta": "¿Se nota dedicación y cuidado en los detalles del diseño de la interfaz?", "inverso": False},
-    {"id": 9, "dimension": "Claridad", "pregunta": "¿Parece que al diseño le falta una idea clara o una línea visual definida?", "inverso": True},
-    {"id": 10, "dimension": "Diversidad", "pregunta": "¿El diseño visual te resulta aburrido o poco llamativo?", "inverso": True},
-    {"id": 11, "dimension": "Diversidad", "pregunta": "¿La distribución y el diseño de la interfaz muestran creatividad y originalidad?", "inverso": False},
-    {"id": 12, "dimension": "Diversidad", "pregunta": "¿El diseño parece monótono o falto de creatividad?", "inverso": True},
-    {"id": 13, "dimension": "Diversidad", "pregunta": "¿El diseño de la pantalla transmite dinamismo y agilidad visual?", "inverso": False},
-    {"id": 14, "dimension": "Diversidad", "pregunta": "¿La interfaz ofrece una variedad visual agradable sin volverse repetitiva?", "inverso": False},
-    {"id": 15, "dimension": "Armonía", "pregunta": "¿La combinación general de colores de la interfaz te resulta atractiva?", "inverso": False},
-    {"id": 16, "dimension": "Armonía", "pregunta": "¿Consideras que los colores utilizados chocan entre sí o no combinan?", "inverso": True},
-    {"id": 17, "dimension": "Armonía", "pregunta": "¿Sientes que la elección de colores fue desacertada o poco adecuada?", "inverso": True},
-    {"id": 18, "dimension": "Armonía", "pregunta": "¿Los colores empleados en la interfaz son agradables a la vista?", "inverso": False}
+    {"id": 1, "dimension": "Simplicidad", "pregunta": "La disposición parece demasiado densa.", "inverso": True},
+    {"id": 2, "dimension": "Simplicidad", "pregunta": "La disposición parece bien estructurada.", "inverso": False},
+    {"id": 3, "dimension": "Claridad", "pregunta": "La disposición es fácil de entender.", "inverso": False},
+    {"id": 4, "dimension": "Claridad", "pregunta": "El diseño del sitio carece de un concepto.", "inverso": True},
+    {"id": 5, "dimension": "Claridad", "pregunta": "La disposición parece diseñada de forma profesional.", "inverso": False},
+    {"id": 6, "dimension": "Claridad", "pregunta": "La disposición no está actualizada.", "inverso": True},
+    {"id": 7, "dimension": "Diversidad", "pregunta": "El diseño resulta poco interesante.", "inverso": True},
+    {"id": 8, "dimension": "Diversidad", "pregunta": "La disposición es ingeniosa.", "inverso": False},
+    {"id": 9, "dimension": "Diversidad", "pregunta": "El diseño parece carecer de inspiración.", "inverso": True},
+    {"id": 10, "dimension": "Diversidad", "pregunta": "La disposición resulta dinámica.", "inverso": False},
+    {"id": 11, "dimension": "Diversidad", "pregunta": "La disposición presenta una variedad agradable.", "inverso": False},
+    {"id": 12, "dimension": "Armonía", "pregunta": "El sitio parece desigual.", "inverso": True},
+    {"id": 13, "dimension": "Armonía", "pregunta": "En este sitio, todos los elementos encajan bien entre sí.", "inverso": False},
+    {"id": 14, "dimension": "Armonía", "pregunta": "El sitio está diseñado con esmero.", "inverso": False},
+    {"id": 15, "dimension": "Armonía", "pregunta": "La composición cromática es atractiva.", "inverso": False},
+    {"id": 16, "dimension": "Armonía", "pregunta": "Los colores no combinan.", "inverso": True},
+    {"id": 17, "dimension": "Armonía", "pregunta": "La elección de los colores está mal ejecutada.", "inverso": True},
+    {"id": 18, "dimension": "Armonía", "pregunta": "Los colores resultan atractivos.", "inverso": False}
 ]
 
 DEFAULT_JUSTIFICACIONES = [
@@ -473,10 +473,10 @@ def normalizar_justificaciones(just_raw) -> List[str]:
     return [str(just_raw)]
 
 DIMENSION_ITEMS = {
-    "Simplicidad": [1, 2, 3, 4, 5],
-    "Claridad": [6, 7, 8, 9],
-    "Diversidad": [10, 11, 12, 13, 14],
-    "Armonía": [15, 16, 17, 18]
+    "Simplicidad": [1, 2],
+    "Claridad": [3, 4, 5, 6],
+    "Diversidad": [7, 8, 9, 10, 11],
+    "Armonía": [12, 13, 14, 15, 16, 17, 18]
 }
 
 def calcular_scores_visawi_desde_respuestas(respuestas: dict) -> dict:
@@ -1282,7 +1282,7 @@ def get_public_visawi_survey(db: Session, token_or_id: Any) -> dict:
         {
             "nombre": "Simplicidad",
             "descripcion": "Facilidad de uso, claridad en la jerarquía y ausencia de elementos superfluos que saturen la percepción.",
-            "items_count": 5
+            "items_count": 2
         },
         {
             "nombre": "Claridad",
@@ -1297,7 +1297,7 @@ def get_public_visawi_survey(db: Session, token_or_id: Any) -> dict:
         {
             "nombre": "Armonía",
             "descripcion": "Cohesión estética global, balance equilibrado y compatibilidad cromática de todos los componentes.",
-            "items_count": 4
+            "items_count": 7
         }
     ]
 
@@ -1305,7 +1305,7 @@ def get_public_visawi_survey(db: Session, token_or_id: Any) -> dict:
         {"valor": 1, "etiqueta": "Totalmente en desacuerdo", "corta": "TD (1)"},
         {"valor": 2, "etiqueta": "En desacuerdo", "corta": "D (2)"},
         {"valor": 3, "etiqueta": "Ligeramente en desacuerdo", "corta": "LD (3)"},
-        {"valor": 4, "etiqueta": "Neutral", "corta": "N (4)"},
+        {"valor": 4, "etiqueta": "Ni de acuerdo ni en desacuerdo", "corta": "ND (4)"},
         {"valor": 5, "etiqueta": "Ligeramente de acuerdo", "corta": "LA (5)"},
         {"valor": 6, "etiqueta": "De acuerdo", "corta": "A (6)"},
         {"valor": 7, "etiqueta": "Totalmente de acuerdo", "corta": "TA (7)"}

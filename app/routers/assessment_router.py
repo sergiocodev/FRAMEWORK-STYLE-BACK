@@ -170,7 +170,7 @@ def get_visawi_questionnaire():
                 {"valor": 1, "etiqueta": "Totalmente en desacuerdo"},
                 {"valor": 2, "etiqueta": "En desacuerdo"},
                 {"valor": 3, "etiqueta": "Ligeramente en desacuerdo"},
-                {"valor": 4, "etiqueta": "Neutral"},
+                {"valor": 4, "etiqueta": "Ni de acuerdo ni en desacuerdo"},
                 {"valor": 5, "etiqueta": "Ligeramente de acuerdo"},
                 {"valor": 6, "etiqueta": "De acuerdo"},
                 {"valor": 7, "etiqueta": "Totalmente de acuerdo"}
@@ -180,7 +180,7 @@ def get_visawi_questionnaire():
             {
                 "nombre": "Simplicidad",
                 "descripcion": "Evaluación de la facilidad de uso y la ausencia de elementos innecesarios que puedan distraer al usuario.",
-                "items_count": 5
+                "items_count": 2
             },
             {
                 "nombre": "Claridad",
@@ -195,7 +195,7 @@ def get_visawi_questionnaire():
             {
                 "nombre": "Armonía",
                 "descripcion": "Evaluación de la cohesión y coherencia de los elementos visuales.",
-                "items_count": 4
+                "items_count": 7
             }
         ],
         "items": assessment_service.DEFAULT_VISAWI_ITEMS
