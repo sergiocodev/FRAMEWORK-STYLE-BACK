@@ -80,10 +80,42 @@ def ensure_checklist_columns():
                 conn.execute(text(f"ALTER TABLE {table} MODIFY COLUMN pregunta TEXT NOT NULL"))
 
 
+def ensure_user_email_nullable():
+    """Permite NULL en users.email de forma idempotente para registros sin correo."""
+    inspector = inspect(engine)
+    if "users" not in inspector.get_table_names():
+        return
+    cols = {col["name"]: col for col in inspector.get_columns("users")}
+    email_col = cols.get("email")
+    if email_col and not email_col.get("nullable", True):
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE users MODIFY COLUMN email VARCHAR(100) NULL"))
+
+
+def ensure_cliente_user_id_column():
+    """Agrega user_id a clientes de forma idempotente para aislar clientes por usuario."""
+    inspector = inspect(engine)
+    if "clientes" not in inspector.get_table_names():
+        return
+    cols = {col["name"] for col in inspector.get_columns("clientes")}
+    if "user_id" not in cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE clientes ADD COLUMN user_id INT NULL"))
+            conn.execute(text("CREATE INDEX ix_clientes_user_id ON clientes (user_id)"))
+            conn.execute(
+                text(
+                    "ALTER TABLE clientes ADD CONSTRAINT fk_clientes_user "
+                    "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+                )
+            )
+
+
 ensure_typography_columns()
 ensure_config_columns()
 ensure_nodos_pantalla_columns()
 ensure_checklist_columns()
+ensure_user_email_nullable()
+ensure_cliente_user_id_column()
 
 app = FastAPI(title="API STYLE")
 

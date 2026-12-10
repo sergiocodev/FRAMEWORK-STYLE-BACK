@@ -20,7 +20,7 @@ DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
   `id` INT AUTO_INCREMENT NOT NULL,
   `username` VARCHAR(50) NOT NULL,
-  `email` VARCHAR(100) NOT NULL,
+  `email` VARCHAR(100) NULL,
   `hashed_password` VARCHAR(255) NOT NULL,
   `full_name` VARCHAR(100) NULL,
   `profile_picture` VARCHAR(255) NULL,
@@ -45,8 +45,11 @@ CREATE TABLE `clientes` (
   `nombre` VARCHAR(160) NOT NULL,
   `contacto_nombre` VARCHAR(120) NULL,
   `contacto_correo` VARCHAR(160) NULL,
+  `user_id` INT NULL,
   `creado_en` DATETIME DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `ix_clientes_user_id` (`user_id`),
+  CONSTRAINT `fk_clientes_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
@@ -449,8 +452,8 @@ INSERT INTO `users` (`id`, `username`, `email`, `hashed_password`, `full_name`)
 VALUES (1, 'admin_style', 'admin@style.com', '$2b$12$e8kPq6s6Yl8w1X8V7X8P7.9y5vBvG5D7hE1K2m3n4o5p6q7r8s9t', 'Administrador STYLE')
 ON DUPLICATE KEY UPDATE `email` = VALUES(`email`);
 
-INSERT INTO `clientes` (`id`, `nombre`, `contacto_nombre`, `contacto_correo`)
-VALUES (1, 'Colegio San Martín', 'Director', 'director@colegiosanmartin.edu')
+INSERT INTO `clientes` (`id`, `nombre`, `contacto_nombre`, `contacto_correo`, `user_id`)
+VALUES (1, 'Colegio San Martín', 'Director', 'director@colegiosanmartin.edu', 1)
 ON DUPLICATE KEY UPDATE `nombre` = VALUES(`nombre`);
 
 INSERT INTO `proyectos` (`id`, `nombre`, `tipo`, `cliente_id`, `plataforma`, `nivel_diseno_objetivo`, `estado`, `fase_actual_id`, `user_id`)

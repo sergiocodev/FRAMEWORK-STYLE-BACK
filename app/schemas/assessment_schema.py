@@ -6,15 +6,15 @@ from datetime import datetime
 class SubcriterioItemSchema(BaseModel):
     id: str
     titulo: str
-    cumple: bool = True
+    cumple: bool = False
 
 # Checklist items
 class ChecklistItemSchema(BaseModel):
     id: str
     titulo: str
     descripcion: str
-    cumple: bool = True
-    estado: Optional[str] = "cumple"  # cumple, parcial, no_cumple, no_aplica
+    cumple: bool = False
+    estado: Optional[str] = "pendiente"  # pendiente, cumple, parcial, no_cumple, no_aplica
     observacion: Optional[str] = ""
     evaluado_por_ia: Optional[bool] = False
     pantalla_id: Optional[int] = None

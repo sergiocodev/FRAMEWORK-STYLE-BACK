@@ -19,6 +19,8 @@ def get_users(db: Session, skip: int = 0, limit: int = 100):
 def create_user(db: Session, user: user_schema.UserCreate):
     hashed_pwd = get_password_hash(user.password)
     user_data = user.model_dump(exclude={"password"})
+    if user_data.get("email") == "":
+        user_data["email"] = None
     db_user = user_model.User(
         **user_data,
         hashed_password=hashed_pwd

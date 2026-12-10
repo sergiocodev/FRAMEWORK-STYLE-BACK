@@ -4,7 +4,7 @@ from datetime import datetime
 
 class UserBase(BaseModel):
     username: str
-    email: str
+    email: Optional[str] = None
     full_name: Optional[str] = None
     profile_picture: Optional[str] = None
 

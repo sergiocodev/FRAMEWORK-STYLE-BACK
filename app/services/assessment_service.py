@@ -1,3 +1,5 @@
+import copy
+import secrets
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 from app.models.assessment_model import EvaluacionEstetica, EvaluacionHallazgo, EvaluacionVisawiEncuesta
@@ -12,9 +14,9 @@ from typing import Optional, List, Dict, Any
 
 DEFAULT_SUBCRITERIOS_MAP = {
     "c1": [
-        {"id": "c1_s1", "titulo": "Espaciado consistente de 8pt grid entre controles y etiquetas.", "cumple": False},
-        {"id": "c1_s2", "titulo": "Agrupación visual clara de inputs y sus textos de ayuda o validación.", "cumple": False},
-        {"id": "c1_s3", "titulo": "Separación nítida (al menos doble margen) entre bloques temáticos distintos.", "cumple": False}
+        {"id": "c1_s1", "titulo": "Distancia menor entre etiquetas y sus controles asociados que respecto a otros campos.", "cumple": False},
+        {"id": "c1_s2", "titulo": "Agrupación visual clara de controles relacionados y sus textos de ayuda o validación.", "cumple": False},
+        {"id": "c1_s3", "titulo": "Separación nítida (espacio en blanco suficiente) entre bloques temáticos distintos.", "cumple": False}
     ],
     "c2": [
         {"id": "c2_s1", "titulo": "Botones con misma jerarquía comparten color, radio de esquina y tamaño.", "cumple": False},
@@ -27,9 +29,9 @@ DEFAULT_SUBCRITERIOS_MAP = {
         {"id": "c3_s3", "titulo": "Guías visuales o flechas claras para scroll, paginación y carruseles.", "cumple": False}
     ],
     "c4": [
-        {"id": "c4_s1", "titulo": "Tarjetas y contenedores con límites perceptibles (bordes sutiles o sombras).", "cumple": False},
-        {"id": "c4_s2", "titulo": "Modales y paneles flotantes con backdrop delimitador nítido.", "cumple": False},
-        {"id": "c4_s3", "titulo": "Estructuras modulares sin elementos sueltos o descontextualizados.", "cumple": False}
+        {"id": "c4_s1", "titulo": "Iconos, ilustraciones y logotipos con trazos abiertos o formas implícitas se reconocen de inmediato.", "cumple": False},
+        {"id": "c4_s2", "titulo": "Contenedores, listas y tarjetas se perciben como unidades completas sin abusar de bordes o recuadros innecesarios.", "cumple": False},
+        {"id": "c4_s3", "titulo": "Elementos parcialmente visibles (carruseles, listas desplazables o indicadores de progreso) sugieren claramente la continuación del contenido.", "cumple": False}
     ],
     "c5": [
         {"id": "c5_s1", "titulo": "Contraste de color suficiente y legibilidad clara entre textos y fondos.", "cumple": False},
@@ -78,7 +80,7 @@ DEFAULT_CHECKLIST = [
     {
         "id": "c4",
         "titulo": "Cierre",
-        "descripcion": "La información se percibe como una forma completa y contenida.",
+        "descripcion": "La mente completa formas implícitas o abiertas percibiendo los componentes como unidades coherentes sin sobrecargar con bordes.",
         "cumple": False,
         "estado": "pendiente",
         "observacion": "",
@@ -103,35 +105,35 @@ DEFAULT_CHECKLIST = [
 
 DEFAULT_REACTIVOS_MAP = {
     "Simplicidad": "Evaluación de la facilidad de uso y la ausencia de elementos innecesarios que puedan distraer al usuario.",
-    "Claridad": "Evaluación del grado en el que el diseño es claro y comprensible.",
     "Diversidad": "Evaluación de la variedad y dinamismo en el diseño que mantienen el interés del usuario.",
-    "Armonía": "Evaluación de la cohesión y coherencia de los elementos visuales."
+    "Colorido": "Evaluación del atractivo, combinación y ejecución cromática de la interfaz.",
+    "Artesanía": "Evaluación del cuidado, profesionalismo, actualidad y solidez conceptual del diseño."
 }
 
 DEFAULT_VISAWI = [
     {
         "dimension": "Simplicidad",
         "puntaje": 0.0,
-        "target": 6.0,
-        "reactivo": "Evaluación de la facilidad de uso y la ausencia de elementos innecesarios que puedan distraer al usuario."
-    },
-    {
-        "dimension": "Claridad",
-        "puntaje": 0.0,
-        "target": 6.0,
-        "reactivo": "Evaluación del grado en el que el diseño es claro y comprensible."
+        "target": 4.5,
+        "reactivo": DEFAULT_REACTIVOS_MAP["Simplicidad"]
     },
     {
         "dimension": "Diversidad",
         "puntaje": 0.0,
-        "target": 5.5,
-        "reactivo": "Evaluación de la variedad y dinamismo en el diseño que mantienen el interés del usuario."
+        "target": 4.5,
+        "reactivo": DEFAULT_REACTIVOS_MAP["Diversidad"]
     },
     {
-        "dimension": "Armonía",
+        "dimension": "Colorido",
         "puntaje": 0.0,
-        "target": 6.0,
-        "reactivo": "Evaluación de la cohesión y coherencia de los elementos visuales."
+        "target": 4.5,
+        "reactivo": DEFAULT_REACTIVOS_MAP["Colorido"]
+    },
+    {
+        "dimension": "Artesanía",
+        "puntaje": 0.0,
+        "target": 4.5,
+        "reactivo": DEFAULT_REACTIVOS_MAP["Artesanía"]
     }
 ]
 
@@ -139,22 +141,22 @@ DEFAULT_VISAWI = [
 DEFAULT_VISAWI_ITEMS = [
     {"id": 1, "dimension": "Simplicidad", "pregunta": "La disposición parece demasiado densa.", "inverso": True},
     {"id": 2, "dimension": "Simplicidad", "pregunta": "La disposición parece bien estructurada.", "inverso": False},
-    {"id": 3, "dimension": "Claridad", "pregunta": "La disposición es fácil de entender.", "inverso": False},
-    {"id": 4, "dimension": "Claridad", "pregunta": "El diseño del sitio carece de un concepto.", "inverso": True},
-    {"id": 5, "dimension": "Claridad", "pregunta": "La disposición parece diseñada de forma profesional.", "inverso": False},
-    {"id": 6, "dimension": "Claridad", "pregunta": "La disposición no está actualizada.", "inverso": True},
+    {"id": 3, "dimension": "Simplicidad", "pregunta": "La disposición es fácil de entender.", "inverso": False},
+    {"id": 4, "dimension": "Artesanía", "pregunta": "El diseño del sitio carece de un concepto.", "inverso": True},
+    {"id": 5, "dimension": "Artesanía", "pregunta": "La disposición parece diseñada de forma profesional.", "inverso": False},
+    {"id": 6, "dimension": "Artesanía", "pregunta": "La disposición no está actualizada.", "inverso": True},
     {"id": 7, "dimension": "Diversidad", "pregunta": "El diseño resulta poco interesante.", "inverso": True},
     {"id": 8, "dimension": "Diversidad", "pregunta": "La disposición es ingeniosa.", "inverso": False},
     {"id": 9, "dimension": "Diversidad", "pregunta": "El diseño parece carecer de inspiración.", "inverso": True},
     {"id": 10, "dimension": "Diversidad", "pregunta": "La disposición resulta dinámica.", "inverso": False},
     {"id": 11, "dimension": "Diversidad", "pregunta": "La disposición presenta una variedad agradable.", "inverso": False},
-    {"id": 12, "dimension": "Armonía", "pregunta": "El sitio parece desigual.", "inverso": True},
-    {"id": 13, "dimension": "Armonía", "pregunta": "En este sitio, todos los elementos encajan bien entre sí.", "inverso": False},
-    {"id": 14, "dimension": "Armonía", "pregunta": "El sitio está diseñado con esmero.", "inverso": False},
-    {"id": 15, "dimension": "Armonía", "pregunta": "La composición cromática es atractiva.", "inverso": False},
-    {"id": 16, "dimension": "Armonía", "pregunta": "Los colores no combinan.", "inverso": True},
-    {"id": 17, "dimension": "Armonía", "pregunta": "La elección de los colores está mal ejecutada.", "inverso": True},
-    {"id": 18, "dimension": "Armonía", "pregunta": "Los colores resultan atractivos.", "inverso": False}
+    {"id": 12, "dimension": "Simplicidad", "pregunta": "El sitio parece desigual.", "inverso": True},
+    {"id": 13, "dimension": "Simplicidad", "pregunta": "En este sitio, todos los elementos encajan bien entre sí.", "inverso": False},
+    {"id": 14, "dimension": "Artesanía", "pregunta": "El sitio está diseñado con esmero.", "inverso": False},
+    {"id": 15, "dimension": "Colorido", "pregunta": "La composición cromática es atractiva.", "inverso": False},
+    {"id": 16, "dimension": "Colorido", "pregunta": "Los colores no combinan.", "inverso": True},
+    {"id": 17, "dimension": "Colorido", "pregunta": "La elección de los colores está mal ejecutada.", "inverso": True},
+    {"id": 18, "dimension": "Colorido", "pregunta": "Los colores resultan atractivos.", "inverso": False}
 ]
 
 DEFAULT_JUSTIFICACIONES = [
@@ -320,7 +322,7 @@ def recalcular_justificaciones(evaluacion: EvaluacionEstetica) -> List[str]:
 
 def normalizar_checklist(checklist_raw) -> List[dict]:
     if not checklist_raw:
-        return [dict(x) for x in DEFAULT_CHECKLIST]
+        return copy.deepcopy(DEFAULT_CHECKLIST)
 
     lista = []
     if isinstance(checklist_raw, list):
@@ -336,7 +338,7 @@ def normalizar_checklist(checklist_raw) -> List[dict]:
             for k, v in checklist_raw.items()
         ]
     else:
-        return [dict(x) for x in DEFAULT_CHECKLIST]
+        return copy.deepcopy(DEFAULT_CHECKLIST)
 
     resultado = []
     for raw_item in lista:
@@ -370,7 +372,7 @@ def normalizar_checklist(checklist_raw) -> List[dict]:
 
         resultado.append(item)
 
-    return resultado if resultado else [dict(x) for x in DEFAULT_CHECKLIST]
+    return resultado if resultado else copy.deepcopy(DEFAULT_CHECKLIST)
 
 def normalizar_visawi(visawi_raw) -> List[dict]:
     if not visawi_raw:
@@ -398,19 +400,21 @@ def normalizar_visawi(visawi_raw) -> List[dict]:
     # Mapeo de dimensiones a las 4 subescalas canónicas de VISAWIdev.xlsx
     DIMENSION_MAPPING = {
         "Simplicidad": "Simplicidad",
-        "Claridad": "Claridad",
-        "Artesanado": "Claridad",
+        "Claridad": "Artesanía",
+        "Artesanía": "Artesanía",
+        "Artesania": "Artesanía",
+        "Artesanado": "Artesanía",
         "Diversidad": "Diversidad",
-        "Armonía": "Armonía",
-        "Armonia": "Armonía",
-        "Colorido": "Armonía",
-        "Simetría": "Claridad",
-        "Simetria": "Claridad",
-        "Jerarquía": "Claridad",
-        "Jerarquia": "Claridad",
+        "Armonía": "Colorido",
+        "Armonia": "Colorido",
+        "Colorido": "Colorido",
+        "Simetría": "Artesanía",
+        "Simetria": "Artesanía",
+        "Jerarquía": "Artesanía",
+        "Jerarquia": "Artesanía",
         "Consistencia": "Simplicidad",
-        "Estética general": "Armonía",
-        "Estetica General": "Armonía"
+        "Estética general": "Colorido",
+        "Estetica General": "Colorido"
     }
 
     # Detectar si vienen en escala 1 a 5 para convertirlas proporcionalmente a 1 a 7
@@ -473,10 +477,10 @@ def normalizar_justificaciones(just_raw) -> List[str]:
     return [str(just_raw)]
 
 DIMENSION_ITEMS = {
-    "Simplicidad": [1, 2],
-    "Claridad": [3, 4, 5, 6],
+    "Simplicidad": [1, 2, 3, 12, 13],
     "Diversidad": [7, 8, 9, 10, 11],
-    "Armonía": [12, 13, 14, 15, 16, 17, 18]
+    "Colorido": [15, 16, 17, 18],
+    "Artesanía": [4, 5, 6, 14]
 }
 
 def calcular_scores_visawi_desde_respuestas(respuestas: dict) -> dict:
@@ -511,9 +515,9 @@ def calcular_scores_visawi_desde_respuestas(respuestas: dict) -> dict:
     return {
         "scores_ajustados": scores_ajustados,
         "Simplicidad": dim_scores["Simplicidad"],
-        "Claridad": dim_scores["Claridad"],
         "Diversidad": dim_scores["Diversidad"],
-        "Armonía": dim_scores["Armonía"],
+        "Colorido": dim_scores["Colorido"],
+        "Artesanía": dim_scores["Artesanía"],
         "score_global": score_global
     }
 
@@ -528,40 +532,40 @@ def actualizar_metricas_visawi_desde_bd(db: Session, evaluacion: EvaluacionEstet
     if todas_encuestas:
         n = len(todas_encuestas)
         avg_simp = round(sum(e.score_simplicidad for e in todas_encuestas) / n, 1)
-        avg_clar = round(sum(e.score_claridad for e in todas_encuestas) / n, 1)
         avg_div = round(sum(e.score_diversidad for e in todas_encuestas) / n, 1)
-        avg_arm = round(sum(e.score_armonia for e in todas_encuestas) / n, 1)
+        avg_col = round(sum(e.score_armonia for e in todas_encuestas) / n, 1)
+        avg_art = round(sum(e.score_claridad for e in todas_encuestas) / n, 1)
 
         targets_actuales = {}
         if isinstance(evaluacion.visawi_metricas, list):
             for m in evaluacion.visawi_metricas:
                 if isinstance(m, dict) and "dimension" in m:
-                    targets_actuales[m["dimension"]] = m.get("target", 6.0)
+                    targets_actuales[m["dimension"]] = m.get("target", 4.5)
 
         evaluacion.visawi_metricas = [
             {
                 "dimension": "Simplicidad",
                 "puntaje": avg_simp,
-                "target": targets_actuales.get("Simplicidad", 6.0),
+                "target": targets_actuales.get("Simplicidad", 4.5),
                 "reactivo": DEFAULT_REACTIVOS_MAP["Simplicidad"]
-            },
-            {
-                "dimension": "Claridad",
-                "puntaje": avg_clar,
-                "target": targets_actuales.get("Claridad", 6.0),
-                "reactivo": DEFAULT_REACTIVOS_MAP["Claridad"]
             },
             {
                 "dimension": "Diversidad",
                 "puntaje": avg_div,
-                "target": targets_actuales.get("Diversidad", 5.5),
+                "target": targets_actuales.get("Diversidad", 4.5),
                 "reactivo": DEFAULT_REACTIVOS_MAP["Diversidad"]
             },
             {
-                "dimension": "Armonía",
-                "puntaje": avg_arm,
-                "target": targets_actuales.get("Armonía", 6.0),
-                "reactivo": DEFAULT_REACTIVOS_MAP["Armonía"]
+                "dimension": "Colorido",
+                "puntaje": avg_col,
+                "target": targets_actuales.get("Colorido", 4.5),
+                "reactivo": DEFAULT_REACTIVOS_MAP["Colorido"]
+            },
+            {
+                "dimension": "Artesanía",
+                "puntaje": avg_art,
+                "target": targets_actuales.get("Artesanía", 4.5),
+                "reactivo": DEFAULT_REACTIVOS_MAP["Artesanía"]
             }
         ]
         flag_modified(evaluacion, "visawi_metricas")
@@ -593,6 +597,11 @@ def get_local_ip() -> str:
     return ip
 
 
+def _generate_visawi_token() -> str:
+    """Genera un token criptográficamente seguro e impredecible para encuestas VisAWI."""
+    return f"vis-{secrets.token_urlsafe(16)}"
+
+
 def get_or_create_evaluacion(db: Session, proyecto_id: int) -> EvaluacionEstetica:
     evaluacion = db.query(EvaluacionEstetica).filter(EvaluacionEstetica.proyecto_id == proyecto_id).first()
     if not evaluacion:
@@ -601,11 +610,12 @@ def get_or_create_evaluacion(db: Session, proyecto_id: int) -> EvaluacionEstetic
             metodo_seleccionado="Revisión Heurística (Checklist)",
             estado="en_proceso",
             encuesta_url=f"https://style-eval.com/survey/proj-{proyecto_id}",
+            encuesta_token=_generate_visawi_token(),
             total_respuestas=30,
             respuestas_completadas=0,
             conclusion_estado="Pendiente",
             conclusion_texto="Aún no se han registrado evaluaciones ni hallazgos en esta fase.",
-            checklist=[dict(x) for x in DEFAULT_CHECKLIST],
+            checklist=copy.deepcopy(DEFAULT_CHECKLIST),
             visawi_metricas=[dict(x) for x in DEFAULT_VISAWI],
             justificaciones=list(DEFAULT_JUSTIFICACIONES)
         )
@@ -619,6 +629,9 @@ def get_or_create_evaluacion(db: Session, proyecto_id: int) -> EvaluacionEstetic
     else:
         # Asegurar que formatos antiguos o incompletos se normalicen automáticamente
         changed = False
+        if not evaluacion.encuesta_token:
+            evaluacion.encuesta_token = _generate_visawi_token()
+            changed = True
         needs_norm = False
         if isinstance(evaluacion.checklist, dict) or not evaluacion.checklist:
             needs_norm = True
@@ -645,7 +658,7 @@ def get_or_create_evaluacion(db: Session, proyecto_id: int) -> EvaluacionEstetic
                 needs_visawi_norm = True
             elif isinstance(evaluacion.visawi_metricas, list):
                 dims_presentes = [m.get("dimension") for m in evaluacion.visawi_metricas if isinstance(m, dict)]
-                if len(evaluacion.visawi_metricas) != 4 or set(dims_presentes) != {"Simplicidad", "Claridad", "Diversidad", "Armonía"}:
+                if len(evaluacion.visawi_metricas) != 4 or set(dims_presentes) != {"Simplicidad", "Diversidad", "Colorido", "Artesanía"}:
                     needs_visawi_norm = True
                 else:
                     for m in evaluacion.visawi_metricas:
@@ -730,9 +743,9 @@ def registrar_respuesta_visawi(db: Session, proyecto_id: int, payload: VisawiEnc
         evaluador_rol=payload.evaluador_rol or "Participante Anónimo",
         respuestas=respuestas_clean,
         score_simplicidad=calculo["Simplicidad"],
-        score_claridad=calculo["Claridad"],
+        score_claridad=calculo["Artesanía"],
         score_diversidad=calculo["Diversidad"],
-        score_armonia=calculo["Armonía"],
+        score_armonia=calculo["Colorido"],
         score_global=calculo["score_global"]
     )
     db.add(nueva_encuesta)
@@ -824,6 +837,17 @@ def update_checklist_item(db: Session, proyecto_id: int, item_id: str, item_in: 
             if item_in.estado is not None:
                 item["estado"] = item_in.estado
                 item["cumple"] = (item_in.estado == "cumple")
+                # Sincronizar subcriterios cuando se cambia el estado global directamente
+                if item_in.subcriterio_id is None and item_in.subcriterios is None:
+                    subs = [dict(s) for s in item.get("subcriterios", [])]
+                    if item_in.estado == "cumple":
+                        for s in subs:
+                            s["cumple"] = True
+                        item["subcriterios"] = subs
+                    elif item_in.estado in ("no_cumple", "no_aplica", "pendiente"):
+                        for s in subs:
+                            s["cumple"] = False
+                        item["subcriterios"] = subs
 
             if item_in.cumple is not None and item_in.estado is None:
                 item["cumple"] = item_in.cumple
@@ -1189,28 +1213,16 @@ def resolver_evaluacion_y_proyecto(db: Session, token_or_id: Any):
     evaluacion = None
     proyecto = None
 
-    if not token_str.isdigit():
+    if token_str and not token_str.isdigit():
         evaluacion = db.query(EvaluacionEstetica).filter(EvaluacionEstetica.encuesta_token == token_str).first()
         if evaluacion:
             proyecto = db.query(Proyecto).filter(Proyecto.id == evaluacion.proyecto_id).first()
-    else:
-        proj_id = int(token_str)
-        proyecto = db.query(Proyecto).filter(Proyecto.id == proj_id).first()
-        if proyecto:
-            evaluacion = get_or_create_evaluacion(db, proj_id)
 
     if not proyecto or not evaluacion:
         raise HTTPException(
             status_code=404,
             detail="Cuestionario no encontrado. Verifica que el enlace sea correcto o solicita un nuevo enlace al evaluador."
         )
-
-    # Asegurar token si aún no lo tiene
-    if not evaluacion.encuesta_token:
-        import uuid
-        evaluacion.encuesta_token = f"vis-{uuid.uuid4().hex[:12]}"
-        db.commit()
-        db.refresh(evaluacion)
 
     return proyecto, evaluacion
 
@@ -1282,12 +1294,7 @@ def get_public_visawi_survey(db: Session, token_or_id: Any) -> dict:
         {
             "nombre": "Simplicidad",
             "descripcion": "Facilidad de uso, claridad en la jerarquía y ausencia de elementos superfluos que saturen la percepción.",
-            "items_count": 2
-        },
-        {
-            "nombre": "Claridad",
-            "descripcion": "Grado en el que el diseño se comprende de inmediato, transmite profesionalismo y orden estructurado.",
-            "items_count": 4
+            "items_count": 5
         },
         {
             "nombre": "Diversidad",
@@ -1295,9 +1302,14 @@ def get_public_visawi_survey(db: Session, token_or_id: Any) -> dict:
             "items_count": 5
         },
         {
-            "nombre": "Armonía",
-            "descripcion": "Cohesión estética global, balance equilibrado y compatibilidad cromática de todos los componentes.",
-            "items_count": 7
+            "nombre": "Colorido",
+            "descripcion": "Atractivo, combinación armónica y ejecución cromática de todos los componentes visuales.",
+            "items_count": 4
+        },
+        {
+            "nombre": "Artesanía",
+            "descripcion": "Cuidado en el diseño, profesionalismo, actualidad y coherencia conceptual de la interfaz.",
+            "items_count": 4
         }
     ]
 
@@ -1401,9 +1413,8 @@ def toggle_encuesta_activa(db: Session, proyecto_id: int) -> EvaluacionEstetica:
     return get_or_create_evaluacion(db, proyecto_id)
 
 def regenerar_enlace_encuesta(db: Session, proyecto_id: int) -> EvaluacionEstetica:
-    import uuid
     evaluacion = get_or_create_evaluacion(db, proyecto_id)
-    evaluacion.encuesta_token = f"vis-{uuid.uuid4().hex[:12]}"
+    evaluacion.encuesta_token = _generate_visawi_token()
     db.commit()
     db.refresh(evaluacion)
     return get_or_create_evaluacion(db, proyecto_id)

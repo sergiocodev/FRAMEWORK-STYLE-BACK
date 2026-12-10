@@ -1,24 +1,8 @@
 from sqlalchemy.orm import Session
-from typing import Optional
 from app.models.project_model import Proyecto
-from app.models.client_model import Cliente
 from app.schemas.project_schema import ProyectoCreate, ProyectoUpdate
+from app.services.client_service import resolve_client_for_user
 from fastapi import HTTPException
-
-def _resolve_client(db: Session, client_id: Optional[int], client_name: Optional[str]) -> Optional[int]:
-    if client_name is not None:
-        trimmed = client_name.strip()
-        if not trimmed:
-            return None
-        existing = db.query(Cliente).filter(Cliente.nombre == trimmed).first()
-        if existing:
-            return existing.id
-        new_client = Cliente(nombre=trimmed)
-        db.add(new_client)
-        db.commit()
-        db.refresh(new_client)
-        return new_client.id
-    return client_id
 
 def get_projects(db: Session, user_id: int, skip: int = 0, limit: int = 100):
     return db.query(Proyecto).filter(Proyecto.user_id == user_id).offset(skip).limit(limit).all()
@@ -35,8 +19,10 @@ def create_project(db: Session, project_in: ProyectoCreate, user_id: int):
     new_project_data["user_id"] = user_id
     
     cliente_nombre = new_project_data.pop("cliente_nombre", None)
-    if cliente_nombre is not None:
-        new_project_data["cliente_id"] = _resolve_client(db, new_project_data.get("cliente_id"), cliente_nombre)
+    if cliente_nombre is not None or new_project_data.get("cliente_id") is not None:
+        new_project_data["cliente_id"] = resolve_client_for_user(
+            db, new_project_data.get("cliente_id"), cliente_nombre, user_id=user_id
+        )
     
     new_project = Proyecto(**new_project_data)
     
@@ -54,9 +40,13 @@ def update_project(db: Session, project_id: int, project_in: ProyectoUpdate, use
     if "user_id" in update_data:
         del update_data["user_id"]
         
-    if "cliente_nombre" in update_data:
-        cliente_nombre = update_data.pop("cliente_nombre")
-        update_data["cliente_id"] = _resolve_client(db, update_data.get("cliente_id"), cliente_nombre)
+    if "cliente_nombre" in update_data or "cliente_id" in update_data:
+        cliente_nombre = update_data.pop("cliente_nombre", None)
+        target_client_id = update_data.get("cliente_id")
+        if cliente_nombre is not None or target_client_id is not None:
+            update_data["cliente_id"] = resolve_client_for_user(
+                db, target_client_id, cliente_nombre, user_id=user_id
+            )
         
     for key, value in update_data.items():
         setattr(project, key, value)

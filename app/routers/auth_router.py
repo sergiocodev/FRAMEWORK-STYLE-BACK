@@ -36,9 +36,10 @@ def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends(), db:
 
 @router.post("/register", response_model=user_schema.User, status_code=status.HTTP_201_CREATED)
 def register(user: user_schema.UserCreate, db: Session = Depends(get_db)):
-    db_user = user_service.get_user_by_email(db, email=user.email)
-    if db_user:
-        raise HTTPException(status_code=400, detail="El email ya está registrado")
+    if user.email:
+        db_user = user_service.get_user_by_email(db, email=user.email)
+        if db_user:
+            raise HTTPException(status_code=400, detail="El email ya está registrado")
     
     db_user_name = user_service.get_user_by_username(db, username=user.username)
     if db_user_name:

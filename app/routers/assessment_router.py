@@ -180,7 +180,7 @@ def get_visawi_questionnaire():
             {
                 "nombre": "Simplicidad",
                 "descripcion": "Evaluación de la facilidad de uso y la ausencia de elementos innecesarios que puedan distraer al usuario.",
-                "items_count": 2
+                "items_count": 5
             },
             {
                 "nombre": "Claridad",
@@ -195,7 +195,7 @@ def get_visawi_questionnaire():
             {
                 "nombre": "Armonía",
                 "descripcion": "Evaluación de la cohesión y coherencia de los elementos visuales.",
-                "items_count": 7
+                "items_count": 4
             }
         ],
         "items": assessment_service.DEFAULT_VISAWI_ITEMS

@@ -17,9 +17,10 @@ def get_me(current_user: user_schema.User = Depends(get_current_user)):
 
 @router.post("/", response_model=user_schema.User)
 def create_user(user: user_schema.UserCreate, db: Session = Depends(get_db), current_user: user_schema.User = Depends(get_current_user)):
-    db_user = user_service.get_user_by_email(db, email=user.email)
-    if db_user:
-        raise HTTPException(status_code=400, detail="Email already registered")
+    if user.email:
+        db_user = user_service.get_user_by_email(db, email=user.email)
+        if db_user:
+            raise HTTPException(status_code=400, detail="Email already registered")
     
     db_user_name = user_service.get_user_by_username(db, username=user.username)
     if db_user_name:
